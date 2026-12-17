@@ -1,0 +1,42 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const path = require('node:path')
+const T = require('../assets/three.js')
+const clamp = x => Math.min(1, Math.max(0, x))
+const api = vm.createContext({
+ T, V:T.Vector3, day:86400, clamp, smooth:x=>clamp(x)**2*(3-2*clamp(x)),
+ suborbital:()=>false, venusFlight:()=>false, isSaturn:()=>false, isMoon:()=>false
+})
+for(const file of ['assets/solar/vectors.js','voyager.js','playback.js']){
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),api)
+}
+for(const n of [1,2]){
+ api.index=16-n
+ const start=Date.parse(n===1?'1977-09-05T12:56Z':'1977-08-20T14:29Z')/86400000
+ api.events=[0,140,360,540,3300].map(t=>[t])
+ api.voyagerPlan((...e)=>api.events.push(e),n)
+ const end=api.events.length-1
+ assert.equal(end,n===1?10:12)
+ api.buildStory()
+ for(let i=5;i<=end;i++){
+  const t=api.missionSeconds(i),date=start+t/86400
+  assert.equal(t,api.events[i][0])
+  if(i>=7 && i<=end-2){
+   const miss=api.voyagerPosition(n,date).distanceTo(api.solarPosition(i-2,date))
+   assert(miss<.05,'Expected flyby of '+api.events[i][2]+' within sampling tolerance')
+  }
+ }
+ for(let k=500;k<100*end;k++){
+  const t=api.missionSeconds(k/100)
+  assert(t<api.missionSeconds((k+1)/100))
+  assert(Math.abs(api.cursorAt(t)-k/100)<1e-5)
+ }
+ const now=start+api.missionSeconds(end)/86400
+ assert.equal(now,Date.UTC(2026,11,17)/86400000)
+ const probe=api.voyagerPosition(n,now)
+ assert(Math.abs(probe.length()-(n===1?172.67:144.75))<.1)
+ assert(Math.abs(probe.distanceTo(api.solarPosition(3,now))-(n===1?173.51:145.48))<.1)
+ assert(n===1?probe.z>0:probe.z<0)
+ console.log('Voyager',n,'passed')
+}

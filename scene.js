@@ -177,6 +177,7 @@ function frame(now){
  let dt=Math.min(.1,(now-last)/1000);last=now
  if(start){
   fly(dt)
+  if(voyagerActive())return
   // Once the local sky covers the canvas there is no need to draw the globe.
   if(!usePad()||approach<.93)renderFlight()
   else renderer.clear()

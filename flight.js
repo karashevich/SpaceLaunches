@@ -75,7 +75,8 @@ function plan(){
  }else add(6400,'На орбите','In orbit')
  }else{
  add(3300,'Отлёт от Земли','Earth departure')
- add(7200,original[index][5],english[index].split('|')[2])
+ if(index===14||index===15)voyagerPlan(add,index===15?1:2)
+ else add(7200,original[index][5],english[index].split('|')[2])
  }
  }
 }
@@ -240,6 +241,7 @@ function payload(){
  }else{piece(new T.SphereGeometry(.47,28,24));piece(new T.CylinderGeometry(.32,.54,.69,18),0,-.63,0,dark)}
 }
 function stopFlight(){
+ hideVoyager()
  resetStages();hideCelestial();$('#sequence').hidden=true
  logSize.disconnect()
  start=0;live=false;$('#callout').hidden=true;$('#marker').style.opacity=0;globe.visible=glow.visible=true;voice?.pause();flightObjects.visible=false;document.body.classList.remove('flying')
@@ -327,6 +329,8 @@ function fly(dt){
  }
  $('#focus').disabled=cursor===end&&index<2;$('#focus').textContent=closeup?tr('Общий вид','Overview'):tr('Приблизить','Close-up')
  streak.visible=false
+ if(voyagerActive())return showVoyager(t)
+ hideVoyager()
  if(isMoon())return lunarFrame(t,dt)
  const sub=suborbital()
  const {insertion,inc,target:moonPos}=itinerary

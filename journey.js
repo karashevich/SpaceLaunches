@@ -202,71 +202,6 @@ const updateJourney=(()=>{
    cam.lookAt(x,y,0);cam.updateProjectionMatrix();gl.render(scene,cam)
   },dispose(){scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});gl.dispose()}}
  }
- function solar(c,i){
-  const g=c.getContext('2d')
-  const labels=tr('Солнце Меркурий Венера Земля Марс Юпитер Сатурн Уран Нептун','Sun Mercury Venus Earth Mars Jupiter Saturn Uranus Neptune').split(' ')
-  const colors=['#ffbe4a','#bcb7b3','#e5ac65','#358be4','#ed7555','#dfac83','#efcf91','#8ee5e2','#4477ed']
-  function dot(x,y,r,color){
-   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill()
-  }
-  return {draw(t){
-   const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio,2)
-   if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=w*d;c.height=h*d}
-   g.setTransform(d,0,0,d,0,0);g.fillStyle='#060c18';g.fillRect(0,0,w,h)
-   for(let j=1;j<220;j++)dot(j*133.57%w,(j*j*9.34)%h,.7,'#53627a')
-   const narrow=w<620,unit=(narrow?h-48:w-88)/12
-   const point=(a,b)=>narrow?[w*.46+b*w*.28,24+unit*a]:[42+a*unit,h*.54+b*h*.27]
-   g.font=(narrow?11:13)+'px system-ui';g.textAlign='center'
-
-   for(let k=0;k<200;k++)dot(...point(5+.24*Math.cos(k*11),1.44*Math.sin(k*17)),1,'#716960')
-   g.fillStyle='#d2c1aa'
-   if(narrow){
-    g.textAlign='left'
-    g.fillText(tr('Пояс астероидов','Asteroid belt'),7,point(5,0)[1]-7)
-    g.textAlign='center'
-   }else g.fillText(tr('Пояс астероидов','Asteroid belt'),...point(5,-1.34))
-   const planets=[0,1,2,3,4,6,7.3,8.5,9.7]
-   planets.forEach((a,j)=>{
-    const [x,y]=point(a,0),r=[20,4,7,8,6,18,14,10,10][j]*(narrow?.72:1)
-    const grad=g.createRadialGradient(x-r*.4,y-r*.35,0,x,y,r)
-    grad.addColorStop(0,'white');grad.addColorStop(.32,colors[j]);grad.addColorStop(1,j?'#172135':'#ff751c')
-    dot(x,y,r,grad)
-    if(j===6){g.strokeStyle=colors[j];g.lineWidth=2;g.beginPath();g.ellipse(x,y,r*1.65,r*.35,-.3,0,Math.PI*2);g.stroke()}
-    g.fillStyle='white';g.fillText(labels[j],x+(narrow?-66:0),y+(narrow?4:j%2?-36:39))
-   })
-   const routes=[[[3,0],[5,-.35],[6,-.24],[7.3,-.22],[10.6,-.95],[12,-1.28]],[[3,0],[5,.32],[6,.24],[7.3,.22],[8.5,.18],[9.7,.18],[10.6,.59],[12,1.12]]]
-   routes.forEach((path,j)=>{
-    const active=j===i-6,col=j?'#58dce4':'#ff875a'
-    g.globalAlpha=active?1:.53
-    g.strokeStyle=col;g.lineWidth=active?2:1;g.setLineDash(active?[]:[4,4])
-    g.beginPath()
-    const pts=path.map(p=>point(...p))
-    // Bend each route around the giant planets, using the same curve for playback.
-    function at(u){
-     const k=Math.floor(u),p=pts[k],q=pts[k+1]||p,f=u-k
-     const bend=k>=1&&k<pts.length-3?Math.sin(f*Math.PI)*(j?1:-1)*unit*.33:0
-     return [mix(p[0],q[0],f)+(narrow?bend:0),mix(p[1],q[1],f)+(narrow?0:bend)]
-    }
-    for(let n=0;n<=(pts.length-1)*24;n++)g.lineTo(...at(n/24))
-    g.stroke();g.setLineDash([])
-    const [ex,ey]=pts.at(-1)
-    g.fillStyle=col;g.fillText('V'+(j+1),ex,ey-14)
-    const u=active?Math.min(Math.floor(t)+ease((t%1-.42)/.58),path.length-1):path.length-1
-    const [x,y]=at(u)
-    if(active){
-     g.save();g.translate(x,y)
-     g.rotate(Math.atan2(pts[0][1]-y,pts[0][0]-x))
-     g.strokeStyle=col;g.lineWidth=1.6
-     g.beginPath();g.moveTo(-2,0);g.lineTo(-14,-9);g.moveTo(-2,0);g.lineTo(-9,9);g.stroke()
-     g.fillStyle='#d49c42';g.fillRect(-6,-4,8,8)
-     g.fillStyle='#fff';g.beginPath();g.arc(6,0,9,Math.PI/2,1.5*Math.PI);g.fill()
-     dot(9,0,1.8,col)
-     g.restore()
-    }else dot(x,y,3,col)
-    g.globalAlpha=1
-   })
-  },dispose(){}}
- }
  let view,frame
  function clear(){cancelAnimationFrame(frame);view?.dispose();view=null}
  panel.onclose=clear
@@ -278,8 +213,8 @@ const updateJourney=(()=>{
   if(!panel.open)panel.showModal()
   panel.scrollTop=0
   const select=panel.querySelector('select'),[close,prev,play,next]=panel.querySelectorAll('button'),slider=panel.querySelector('input'),out=panel.querySelector('output'),note=panel.querySelector('small'),canvas=panel.querySelector('canvas')
-  view=space?solar(canvas,i):surface(canvas,i)
-  note.innerHTML=space?tr('Схема без масштаба · 17.12.2026 · от Солнца / от Земли, млрд км','Schematic · 17 Dec 2026 · from Sun / from Earth, billion km')+'<br>V1 ≈ 25.83 / 25.96　 V2 ≈ 21.65 / 21.76　<a target="_blank" rel="noopener" href="https://science.nasa.gov/specials/apps/voyager-vital-signs/table/">NASA ↗</a>':tr('Потяните для вращения · Условная реконструкция, время сжато','Drag to orbit · Illustrative reconstruction, time compressed')
+  view=space?voyagerDialog(canvas,i-5):surface(canvas,i)
+  note.innerHTML=space?tr('Схема без масштаба · 17.12.2026 · от Солнца / от Земли, млрд км','Schematic · 17 Dec 2026 · from Sun / from Earth, billion km')+'<br>V1 ≈ 25.83 / 25.95　 V2 ≈ 21.65 / 21.76　<a target="_blank" rel="noopener" href="https://science.nasa.gov/specials/apps/voyager-vital-signs/table/">NASA ↗</a>':tr('Потяните для вращения · Условная реконструкция, время сжато','Drag to orbit · Illustrative reconstruction, time compressed')
   select.onchange=()=>open(select.selectedIndex)
   close.onclick=()=>panel.close()
   let t=0,last=performance.now(),running=true,chapter=-1
