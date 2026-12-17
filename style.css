@@ -372,3 +372,16 @@ body:not(.flying) #comms{display:none}
 #flightScale.compact .flightTick:nth-of-type(even) span{display:none}
 #flightScale.compact .flightTick svg{width:9px;height:10px}
 #capcom[aria-pressed=true]{color:var(--a);border-color:currentColor}
+
+#expedition{color:var(--a);margin-top:10px;font-size:14px}
+#journey{width:min(980px,96vw);max-height:95svh;background:#10151d}
+#journey[open]{display:grid;gap:12px;padding:16px}
+#journey nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#journey button,#journey select{background:#242d39;color:white;border:1px solid #405063;border-radius:10px;padding:7px 11px;font:inherit;font-size:14px;cursor:pointer}
+#journey select{max-width:80%;margin-right:auto}
+#journey canvas{width:100%;height:clamp(245px,50svh,560px);border-radius:12px;touch-action:none}
+#journey input{flex:1;min-width:50px;width:auto;margin:0;padding:0;accent-color:coral}
+#journey output{font-size:16px;line-height:1.45;min-height:4.4em}
+#journey b,#journey a{color:coral}
+#journey small{color:#afbed1;font-size:12px}
+#journey button:hover{border-color:coral}
