@@ -14,6 +14,7 @@ const flightLabels=[
  [/failure/,'alert','Авария','Fault'],[/lost|silent/,'alert','Нет связи','LOS'],
  [/Burned/,'down','Сгорание','Burn-up'],[/Deorbit/,'down','Сход','Deorbit'],
  [/entry/,'down','Вход','Entry'],[/Descent/,'down','Снижение','Descent'],
+ [/Airlock preparation/,'move','Шлюз','Airlock'],[/Spacewalk/,'move','Выход','EVA'],[/Return to airlock/,'move','Возврат','Return'],
  [/splashdown/,'land','Океан','Splash'],
  [/landing|touchdown|Tranquility|Engels|Altai|Perm region|Mongolia|Recovery/i,'land','Посадка','Landing'],
  [/booster/i,'split','Блоки','Boosters'],[/tank/i,'split','Бак','Tank'],

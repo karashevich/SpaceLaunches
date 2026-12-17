@@ -15,7 +15,8 @@ function shotAt(t){
  const stage=Math.max(one,two)
  const ascent=live?0:1-smooth((t-insertion*.78)/(insertion*.22+135))
  const orbit=staging?window(insertion-42,insertion+12,insertion+150,insertion+620):0
- const follow=Math.max(ascent,orbit,deploy)
+ const eva=index===9&&!live?window(4850,5293,6420,7100):0
+ const follow=Math.max(ascent,orbit,deploy,eva)
  // Leave the preview path intact and clear the frame during close manoeuvres.
  const ink=live?1:1-smooth(Math.max(smooth(approach*2)*ascent,stage,orbit,deploy)*2)
  const zoom=Math.max(mix(1,8,ascent),mix(1,104,one),mix(1,44,two),mix(1,10,orbit),mix(1,isSaturn()?2:index===0?36:26,deploy))
@@ -23,7 +24,7 @@ function shotAt(t){
  // so the apparent motion comes from parallax, without rolling the horizon.
  const pass=one>=two?first:second
  const azimuth=-.82*(smooth((t-pass+29)/58)-.5)
- return {stage,azimuth,deploy,ink,ascent,orbit,releaseView:deploy,follow,zoom,release}
+ return {stage,azimuth,deploy,eva,ink:ink*(1-eva),ascent,orbit,releaseView:deploy,follow,zoom:Math.max(zoom,1+eva*25),release}
 }
 // Orbit the tracked stack toward the viewer. Both the Earth and the flight
 // vector use this same rotation, so surface features move with the trajectory.
@@ -40,10 +41,10 @@ function frameAscent(plane,point,shot,weight=1){
  plane.premultiply(new T.Quaternion().setFromAxisAngle(new V(0,0,1),.19*amount))
 }
 function rocketLength(shot,span,preview,intro,focus){
- const body=mix(isSaturn()?.135:.058,.27,shot.ascent)
- const size=Math.max(body,mix(body,isSaturn()?.59:.54,shot.stage),(isSaturn()?.29:.112)*shot.orbit)
+ const body=mix(isSaturn()?.135:.075,.355,shot.ascent)
+ const size=Math.max(body,mix(body,isSaturn()?.66:.62,shot.stage),(isSaturn()?.29:.112)*shot.orbit)
  const detail=isSaturn()?1.64:isShuttle()?1.03:index<2?.84:suborbital()?.63:1.27
- return mix(mix(mix(preview,span*size,intro),span*.43,focus),span*detail,shot.deploy)*Math.sqrt(viewZoom)
+ return mix(mix(mix(preview,span*size,intro),span*.52,focus),span*detail,shot.deploy)*Math.sqrt(viewZoom)
 }
 function restoreSection(o){
  o.position.copy(o.userData.base)
@@ -171,6 +172,7 @@ function drawVehicle({t,dir,pos,length,focus,trackMix=0,base,area,H,normal,shot,
  fitFragment(o,body,radial,shot.stage)
  }
  }
+ if(index===9)rig.spacewalk(t,shot.eva,span,pose)
  if(index===12)venusDescent(t,body,radial,focus,inspect)
  // An individual satellite can clear the horizon independently of the train.
  if(rig.train)for(const o of rig.train)o.visible=false

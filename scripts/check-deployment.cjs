@@ -70,5 +70,25 @@ for(const [i,before,during,after] of [[25,68,95,130],[16,-1470,-700,-210],[28,0,
  assert.deepEqual(sample(during),mid,'Rewinding changed the mechanism')
  assert.deepEqual(sample(before),start)
 }
+index=9
+events=[0,118,300,540,3250,5293,5691,6420,92800,93600].map(t=>[t])
+itinerary={insertion:540}
+craft.clear()
+const viewZoom=1,walk=buildVoskhod(),leonov=craft.getObjectByName('Leonov')
+function atTime(t){
+ const shot=shotAt(t)
+ craft.position.set(0,0,0)
+ walk(t,shot.eva,360,new T.Quaternion())
+ craft.updateMatrixWorld()
+ return leonov.matrixWorld.toArray()
+}
+atTime(5293)
+assert(!leonov.visible)
+const exit=atTime(5691)
+assert(leonov.visible)
+assert(atTime(6000)[12]>exit[12])
+atTime(6420)
+assert(!leonov.visible)
+assert.deepEqual(atTime(5691),exit)
 `,api)
 console.log('Deployment clock, trajectory visibility, docking and array hinges passed')

@@ -156,7 +156,7 @@ function drawPad(){
  p.scale.setScalar(k*(2+age*(2+i%4)))
  p.material.opacity=.85*smooth(age*3)*(1-smooth(age/14))
  }
- const dist=k*(mobile?159:94)*(1+.42*smooth((cursor-.53)/.28))/viewZoom
+ const dist=k*(mobile?139:86)*(1+.42*smooth((cursor-.53)/.28))/viewZoom
  const rise=altitude+padFloor
  lens.aspect=w/h
  const angle=(recovery||landing?.43:-.43)+yaw,elevation=Math.max(.07,Math.min(1.38,.29+pitch))
@@ -200,8 +200,8 @@ function drawPad(){
  }
  // Keep useful depth precision even when the horizon is kilometres away.
  lens.near=Math.max(.35,Math.min(12,(recovery||landing?lens.position.length():dist)*.045))
- const shift=recovery||landing?0:(mobile?h-368:h-178)*.09*smooth((cursor-.54)/.28)
- lens.setViewOffset(w,h,w*(mobile?.01:-.195),(mobile?h*.5-(64+(h-368)*.5):0)+shift,w,h)
+ const shift=recovery||landing?0:(mobile?h-389:h-178)*.09*smooth((cursor-.54)/.28)
+ lens.setViewOffset(w,h,w*(mobile?.01:-.195),(mobile?h*.5-(64+(h-389)*.5):0)+shift,w,h)
  lens.updateProjectionMatrix()
  sky.position.copy(lens.position)
  // Bound multisample memory on large and high-DPI displays.

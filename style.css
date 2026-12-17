@@ -354,3 +354,17 @@ body:not(.flying) #comms{display:none}
 .release time{color:#b1b5bf;font:500 13px Manrope,sans-serif}
 .release ul{padding-left:20px;color:#d9dce4}
 .release li+li{margin-top:10px}
+
+#tracks{display:none}
+@media(max-width:740px){
+ #sound.on+#tracks{display:flex;width:24px;height:36px;margin-left:-8px;color:var(--a);font-size:19px}
+ #tracks[aria-expanded=true]{transform:rotate(180deg)}
+ header:has(#tracks[aria-expanded=false])+#credit{display:none}
+ #credit:not([hidden]){max-width:90vw;gap:4px;z-index:10}
+ #credit button{flex:none}
+ .flying #hud:has([data-step]){height:184px;gap:2px}
+ .flying #controls:has(#seek){bottom:199px}
+ .flying #tools:has(button){bottom:340px}
+ .flying #sequence{bottom:338px}
+ .flying #scene:after{background:linear-gradient(0deg,#030406 25%,transparent 46%)}
+}

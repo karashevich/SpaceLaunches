@@ -144,6 +144,7 @@ function language(){
  $('#stations').textContent=tr('Станции','Stations')
  $('#catalog').lastChild.textContent=tr('Все миссии','All missions')
  $('#more').firstChild.textContent=tr('О миссии ','Mission ')
+ $('#tracks').setAttribute('aria-label',tr('Выбор трека','Track selection'))
  $('#musicPrev').setAttribute('aria-label',tr('Предыдущий трек','Previous track'))
  $('#musicNext').setAttribute('aria-label',tr('Следующий трек','Next track'))
  $('#sound span').textContent=soundLabel($('#sound').classList.contains('on'))

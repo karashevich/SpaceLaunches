@@ -89,6 +89,7 @@ function updateMusic(){
  $('#sound').setAttribute('aria-pressed',String(on))
  $('#sound span').textContent=soundLabel(on)
  $('#credit').hidden=!on
+ showTracks(on)
  spectrum()
 }
 soundtrack.onplay=soundtrack.onpause=updateMusic
@@ -100,3 +101,22 @@ function changeMusic(step){
 }
 $('#musicPrev').onclick=()=>changeMusic(-1)
 $('#musicNext').onclick=()=>changeMusic(1)
+
+// Keep playback independent of the mobile track selector.
+const tracks=$('#tracks'),credit=$('#credit')
+let trackTimeout
+function showTracks(open){
+ clearTimeout(trackTimeout)
+ tracks.setAttribute('aria-expanded',String(open))
+ if(open)trackTimeout=setTimeout(()=>{
+  if(!credit.matches(':focus-within')||!credit.querySelector(':focus-visible'))showTracks(false)
+ },4000)
+}
+tracks.onclick=()=>showTracks(tracks.getAttribute('aria-expanded')!=='true')
+credit.addEventListener('pointerdown',()=>showTracks(true))
+document.addEventListener('pointerdown',e=>{
+ if(!credit.contains(e.target)&&!tracks.contains(e.target))showTracks(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')showTracks(false)
+})

@@ -56,6 +56,11 @@ function plan(){
  add(index===25?1634:540,index===1?'На орбите со ступенью':'Отделение аппарата',index===1?'In orbit with core stage':'Spacecraft release')
  if(orbitData[index]){
  add(3250,'Апогей','Apogee',orbitData[index][1]+' km')
+ if(index===9){
+ add(5293,'Подготовка шлюза «Волга»','Airlock preparation')
+ add(5691,'Выход Леонова в космос','Spacewalk begins')
+ add(6420,'Возвращение в шлюз','Return to airlock')
+ }
  const end=({1:162*day,2:day,5:6480,7:255000,9:93600,19:75600})[index]
  if(end){
  add(end-800,'Сход с орбиты','Deorbit')
@@ -198,7 +203,7 @@ function payload(){
  craft.traverse(o=>o.geometry?.dispose());craft.clear()
  function piece(g,x=0,y=0,z=0,m=metal){let o=new T.Mesh(g,m);o.position.set(x,y,z);craft.add(o);return o}
  function rod(a,b,r,m){let mid=a.clone().lerp(b,.5),o=piece(new T.CylinderGeometry(r,r,a.distanceTo(b),10),...mid.toArray(),m);o.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize())}
- if(index===23)return
+ if(index===23||index===9)return
  if(index===0){
  piece(new T.SphereGeometry(.29,48,32))
  piece(new T.TorusGeometry(.292,.012,8,64)).rotation.x=Math.PI/2
@@ -337,7 +342,7 @@ function fly(dt){
  }
  const display=point.clone()
  const intro=smooth(approach),focus=smooth(focusMix),trackMix=smooth(followMix)
- const H=mobile?h-368:h-178,area=mobile?w:w*.59
+ const H=mobile?h-344:h-178,area=mobile?w:w*.59
  const base=Math.min(area*.325,H*.332)
  const shot=shotAt(t)
  const span=Math.min(area,H)
@@ -365,7 +370,7 @@ function fly(dt){
  const pull=1-shot.ascent
  const plane=new T.Quaternion().setFromEuler(new T.Euler(.085*pull*(1-tracked),0,mix(-.24*pull,-align,deepSpace?outer:0),'YXZ'))
  const flightAngle=Math.atan2(display.x,display.y)
- const level=1-(1-shot.ascent)*(1-trackMix)
+ const level=Math.max(shot.eva,1-(1-shot.ascent)*(1-trackMix))
  plane.slerp(new T.Quaternion().setFromAxisAngle(new V(0,0,1),flightAngle),level)
  frameAscent(plane,display,shot)
  plane.premultiply(new T.Quaternion().setFromEuler(new T.Euler(pitch*(1-focus),yaw*(1-focus),0,'YXZ')))

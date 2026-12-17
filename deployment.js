@@ -200,6 +200,7 @@ function prepareDeployment(){
  const depth=station()?1.28:isSaturn()?.655:index===0?.29:index===23?3.75:[14,15].includes(index)?2.13:index===25?.87:[17,20,24].includes(index)?.71:[4,18,22].includes(index)?.785:index===12?.575:1
  const base=isSaturn()?86.2:mount+1.25
  rig={carrier,scale,mount:new V(0,base+depth*scale,0),drives:[],locks:[]}
+ if(index===9)rig.spacewalk=buildVoskhod()
  satelliteHardware()
  if(isShuttle()){
  prepareBay(carrier)
@@ -412,6 +413,7 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
 }
 function sequenceText(t,age,shot){
  if(live||stageMix>.1)return ''
+ if(shot.eva>.6)return t<5691?tr('Шлюз «Волга»','Volga airlock'):t<6280?tr('Алексей Леонов · «Беркут»','Alexei Leonov · Berkut'):tr('Возвращение в шлюз','Return to airlock')
  if(shot.undock>.55)return t<362393?tr('Подготовка к расстыковке','Preparing to undock'):tr('Отделение «Орла»','Eagle undocking')
  if(index===12){
  const left=events.at(-1)[0]-t
@@ -504,4 +506,98 @@ function venusDescent(t,body,radial,focus,inspect){
  const a=i*TAU/lines.length
  cable(new V(0,.27,0),new V(.68*inflate*Math.cos(a),canopy.position.y,.68*inflate*Math.sin(a)))
  })
+}
+
+// Voskhod 2. Local +X points through Volga's outer hatch.
+function buildVoskhod(){
+ const ball=(parent,m,x,y,z,a,b=a,c=a)=>{
+  const o=part(parent,new T.SphereGeometry(1,24,16),m,x,y,z)
+  o.scale.set(a,b,c)
+  return o
+ }
+ ball(craft,steel,0,0,0,.46)
+ part(craft,new T.CylinderGeometry(.31,.48,.52,32),dark,0,-.55)
+ for(let i=0;i<6;i++)ring(craft,.32+i*.033,-.31-i*.098,metal,.012)
+ ring(craft,.46,0,clampMetal)
+ for(const side of [-1,1]){
+  ball(craft,ivory,side*.34,-.43,0,.115,.18,.115)
+  bar(craft,metal,.009)(new V(side*.27,-.6,0),new V(side*.57,-.99,0))
+ }
+ ball(craft,metal,-.13,.14,.407,.155,.155,.057)
+ ball(craft,dark,-.13,.14,.43,.119,.119,.048)
+ ball(craft,blue,-.13,.14,.446,.09,.09,.038)
+ const lock=new T.Group()
+ craft.add(lock)
+ lock.position.x=.39
+ lock.rotation.z=-Math.PI/2
+ part(lock,new T.CylinderGeometry(.225,.225,.94,36,1,true),ivory,0,.47)
+ for(let i=0;i<=12;i++)ring(lock,.226,i*.078,i%6?metal:steel,i%6?.008:.019)
+ for(const side of [-1,1])part(lock,new T.BoxGeometry(.025,.92,.026),clampMetal,side*.16,.47,.16)
+ const hinge=new T.Group()
+ lock.add(hinge)
+ hinge.position.set(-.23,.95,0)
+ part(hinge,new T.CylinderGeometry(.232,.232,.038,36),steel,.23)
+ part(hinge,new T.CylinderGeometry(.18,.18,.04,36),ivory,.23,.015)
+ const suit=new T.Group()
+ craft.add(suit)
+ ball(suit,ivory,0,0,0,.115,.17,.092)
+ part(suit,new T.BoxGeometry(.18,.255,.105),metal,0,.02,-.102)
+ ring(suit,.092,.133,steel,.016)
+ ball(suit,ivory,0,.226,0,.117,.127,.117)
+ ball(suit,clampMetal,0,.228,.045,.108,.096,.092)
+ ball(suit,dark,0,.228,.06,.098,.085,.089)
+ ball(suit,metal,-.035,.26,.139,.032,.009,.006)
+ part(suit,new T.BoxGeometry(.127,.072,.036),steel,0,.044,.091)
+ part(suit,new T.BoxGeometry(.048,.019,.01),clampMetal,0,.05,.111)
+ const limbs=[-1,1].map(side=>{
+  const arm=new T.Group(),leg=new T.Group()
+  suit.add(arm,leg)
+  arm.position.set(side*.108,.095,0)
+  leg.position.set(side*.054,-.11,0)
+  ball(arm,ivory,0,-.064,0,.049,.107,.05)
+  ball(arm,ivory,0,-.192,.02,.044,.093,.045)
+  ring(arm,.039,-.251,steel,.009).position.z=.02
+  ball(arm,metal,0,-.293,.03,.044,.054,.04)
+  ball(leg,ivory,0,-.078,0,.06,.122,.061)
+  ball(leg,ivory,0,-.23,-.025,.052,.11,.053)
+  ball(leg,steel,0,-.324,0,.054,.047,.09)
+  return {side,arm,leg}
+ })
+ suit.name='Leonov'
+ const tether=new T.Group()
+ craft.add(tether)
+ const line=Array.from({length:26},()=>bar(tether,clampMetal,.009))
+ return (t,weight,span,pose)=>{
+  const extend=run(t,570,180)
+  lock.scale.y=.09+.91*extend
+  lock.visible=t<6900
+  lock.position.x=.39+4*run(t,6580,320)
+  hinge.rotation.z=-1.98*run(t,5293,280)*(1-run(t,6420,125))
+  const out=run(t,5620,290),back=run(t,6180,240)
+  const drift=out*(1-back),phase=(t-5691)*.009
+  suit.visible=t>5620&&t<6420
+  tether.visible=suit.visible&&drift>.25
+  suit.position.set(.91+1.54*drift,.32*Math.sin(phase)*drift,.055*drift)
+  suit.rotation.set(.16*drift,-.21*drift,-Math.PI/2+Math.PI*run(t,5880,375)+.27*Math.sin(phase)*drift)
+  for(const {side,arm,leg} of limbs){
+   arm.rotation.z=side*drift*(1.12+side*.4+.24*Math.cos(phase))
+   leg.rotation.z=side*drift*(.23+side*.12*Math.sin(phase))
+   leg.rotation.x=side*drift*.29
+  }
+  const end=new V(0,-.085,.09).applyQuaternion(suit.quaternion).add(suit.position)
+  const start=new V(1.33,-.18,.08)
+  let prev=start
+  line.forEach((segment,i)=>{
+   const u=(i+1)/line.length
+   const next=start.clone().lerp(end,u)
+   next.y-=Math.sin(Math.PI*u)*(.48+.13*Math.cos(phase))*drift
+   next.z+=.13*Math.sin(2*Math.PI*u)*drift
+   segment(prev,next)
+   prev=next
+  })
+  craft.quaternion.slerp(pose,weight)
+  craft.scale.setScalar(mix(craft.scale.x,span*.265*Math.sqrt(viewZoom),weight))
+  craft.position.x-=craft.scale.x*(.52+.58*drift)*weight
+  workLight.intensity+=weight*1.35
+ }
 }

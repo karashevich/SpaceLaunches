@@ -186,8 +186,8 @@ function lunarFrame(t,dt){
  const end=events.length-1,focus=smooth(focusMix),intro=smooth(approach)
  const p=path.at(t),m=luna.at(t),s=sol.at(t),delta=p.clone().sub(m)
  const nearMoon=delta.length()<10.4,alt=Math.max(0,((nearMoon?delta.length():p.length())-(nearMoon?RM:1))*RE)
- const H=mobile?h-380:h-203,area=mobile?w*.85:w*.55,span=Math.min(H,area),base=span*.36
- const center=new V(mobile?w*.46:w*.684,mobile?h-116-H*.5:h*.47,0)
+ const H=mobile?h-380:h-203,area=mobile?w*.94:w*.55,span=Math.min(H,area),base=span*.36
+ const center=new V(mobile?w*.46:w*.684,mobile?h-91-H*.5:h*.47,0)
  const system=lunarMode===1,solar=lunarMode===2
  const shot=shotAt(t)
  const auto=!solar&&!system
