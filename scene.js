@@ -133,7 +133,9 @@ function resize(){
  }
 }
 resize();window.addEventListener('resize',resize)
+let globeTurn=null
 function orient(instant=false){
+ globeTurn=null
  const [,a,b]=missionSite(index)
  launchPoint.set(Math.cos(a*rad)*Math.cos(b*rad),Math.sin(a*rad),-Math.cos(a*rad)*Math.sin(b*rad))
  targetLon=(-90-b)*rad;targetLat=a*rad
@@ -143,7 +145,7 @@ function orient(instant=false){
 }
 const view=$('#scene')
 let downAt
-view.onpointerdown=e=>{downAt=[e.clientX,e.clientY];drag=[e.clientX,e.clientY];view.setPointerCapture(e.pointerId);auto=false}
+view.onpointerdown=e=>{globeTurn=null;downAt=[e.clientX,e.clientY];drag=[e.clientX,e.clientY];view.setPointerCapture(e.pointerId);auto=false}
 view.onpointermove=e=>{if(drag&&start){turnFlight((e.clientX-drag[0])*.009,(e.clientY-drag[1])*.009);drag=[e.clientX,e.clientY];return}if(drag){targetLon+=(e.clientX-drag[0])/R;targetLat=Math.max(-1.6,Math.min(1.6,targetLat+(e.clientY-drag[1])/R));drag=[e.clientX,e.clientY]}}
 view.onpointerup=e=>{
  if(!start||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>7)return
@@ -170,8 +172,14 @@ function frame(now){
   return
  }
  globe.material.uniforms.staging.value=0
- if(auto)drift+=dt*.18
+ if(globeTurn)globeTurn.elapsed+=dt
+ else if(auto)drift+=dt*.18
  lon+=(targetLon+Math.sin(drift)*.115-lon)*(1-Math.exp(-7*dt));lat+=(targetLat-lat)*(1-Math.exp(-7*dt))
  preview()
  renderer.render(world,camera)
+ if(globeTurn&&globeTurn.elapsed>=globeTurn.duration){
+  const resume=globeTurn.resume
+  globeTurn=null
+  if(resume)begin(false)
+ }
 }

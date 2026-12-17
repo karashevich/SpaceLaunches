@@ -218,6 +218,16 @@ function plotRoute(plane,origin,scale,progress,alpha,spinTime=0){
  label.hidden=top<55||top>h-65||dest.position.x>w-32||dest.position.x<w*(mobile?.12:.42)
  label.style.left=dest.position.x+'px';label.style.top=top+'px'
 }
+function turnGlobe(turn,origin){
+ const t=smooth(turn.elapsed/turn.duration)
+ const axis=new V(0,1,0)
+ // Remove the axial turn from the destination before blending the remaining tilt.
+ const tilt=globe.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(axis,-turn.angle))
+ globe.quaternion.copy(turn.rotation).slerp(tilt,t).multiply(new T.Quaternion().setFromAxisAngle(axis,turn.angle*t))
+ origin.lerp(turn.position,1-t)
+ R=turn.radius+(R-turn.radius)*t
+ return smooth((turn.elapsed/turn.duration-.78)/.22)
+}
 function preview(){
  const transfer=itinerary.transfer&&!isMoon()
  R=zoom*(transfer?Math.min(w*(mobile?.125:.093),h*.17):Math.min(w*(mobile?.301:.202),h*(mobile?.178:.326)))
@@ -230,23 +240,28 @@ function preview(){
  const projected=itinerary.target.clone().applyQuaternion(plane).multiplyScalar(R*.5)
  origin.set(w*(mobile?.50:.692),h*(mobile?.637:.467),0).sub(projected)
  }
- globe.scale.setScalar(R);globe.position.copy(origin)
  globe.quaternion.copy(plane).multiply(basis)
+ const reveal=globeTurn?turnGlobe(globeTurn,origin):1
+ globe.scale.setScalar(R);globe.position.copy(origin)
  glow.position.copy(origin);glow.position.z=-2;glow.scale.setScalar(R)
- if(isMoon())lunarPreview(origin)
- else {sunlightAt(globe.quaternion,0,0);plotRoute(plane,origin,R,0,.98)}
+ if(!reveal){
+  routeLine.visible=moon.visible=venus.visible=false
+  $('#destination').hidden=true
+  sunlightAt(globe.quaternion,0,0)
+ }else if(isMoon())lunarPreview(origin)
+ else {sunlightAt(globe.quaternion,0,0);plotRoute(plane,origin,R,0,.98*reveal)}
  const normal=launchPoint.clone().applyQuaternion(globe.quaternion)
  const p=normal.clone().multiplyScalar(R).add(origin)
  const len=Math.min(R*(transfer?.72:.55),h*(mobile?.136:.20))
  ship.children.forEach(restoreSection)
- ship.scale.setScalar(len/100)
+ ship.scale.setScalar(len*reveal/100)
  ship.quaternion.setFromUnitVectors(new V(0,1,0),normal)
  ship.position.copy(p)
- ship.visible=normal.z>-.01;plume.visible=false
+ ship.visible=reveal>0&&normal.z>-.01;plume.visible=false
  const hit=$('#ship'),pin=$('#pin')
- Object.assign(pin.style,{display:ship.visible?'block':'none',left:p.x+'px',top:h-p.y+'px'})
+ Object.assign(pin.style,{display:ship.visible&&reveal>.5?'block':'none',left:p.x+'px',top:h-p.y+'px'})
  const x=p.x+normal.x*len*.5,y=h-p.y-normal.y*len*.5
- Object.assign(hit.style,{display:ship.visible?'block':'none',left:x+'px',top:y+'px',height:len+'px',transform:'translate(-50%,-50%) rotate('+Math.atan2(normal.x,normal.y)+'rad)'})
+ Object.assign(hit.style,{display:ship.visible&&reveal>.5?'block':'none',left:x+'px',top:y+'px',height:len+'px',transform:'translate(-50%,-50%) rotate('+Math.atan2(normal.x,normal.y)+'rad)'})
  Object.assign($('#spec').style,{left:Math.max(10,Math.min(w-242,x+40))+'px',top:Math.max(60,y-40)+'px'})
 }
 function satelliteNote(height,focus){

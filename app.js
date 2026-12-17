@@ -45,11 +45,9 @@ function enableMissionGestures(title){
   if(x>=36&&x>1.3*y){
    const next=chronology[rank()+(dx<0?1:-1)]
    if(next==null)return
-   const flying=!!start
-   select(next,true)
-   if(flying)begin(false)
+   swipeMission(next,Math.sign(dx))
   }else if(y>=36&&y>1.3*x){
-   if(dy>0){if(start)stopFlight()}
+   if(dy>0){if(start)stopFlight();else if(globeTurn)globeTurn.resume=false}
    else if(!start)begin(false)
    else if(paused)$('#pause')?.click()
   }else if(x<10&&y<10&&ms<400){
@@ -58,6 +56,24 @@ function enableMissionGestures(title){
   }
  }
 }
+function swipeMission(next,direction){
+ const resume=!!start||!!globeTurn?.resume
+ const delta=(missionSite(index)[2]-missionSite(next)[2])*rad
+ // Use the longer arc between meridians, including a full turn at the same pad.
+ const short=Math.atan2(Math.sin(delta),Math.cos(delta))
+ const angle=Math.abs(short)<1e-8?direction*TAU:short-Math.sign(short)*TAU
+ if(start){
+  stopFlight()
+  orient(true)
+  preview()
+ }
+ const turn={rotation:globe.quaternion.clone(),position:globe.position.clone(),radius:R,
+  angle,elapsed:0,duration:.65+.75*Math.abs(angle)/TAU,resume}
+ select(next,true)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)globeTurn=turn
+ else if(resume)begin(false)
+}
+enableMissionGestures($('#swipeHint'))
 enableMissionGestures($('h1'))
 enableMissionGestures($('#date'))
 track.onclick=e=>{let b=e.target.closest('button');if(b)select(+b.dataset.id)}
@@ -121,6 +137,7 @@ const soundLabel=on=>on?tr('Звук вкл.','Sound on'):tr('Звук выкл.
 function language(){
  translateData();timeline()
  document.title=tr('Space Launches — история космических запусков','Space Launches — spaceflight history')
+ $('#swipeHint span').textContent=tr('Смахните для смены миссии','Swipe to switch missions')
  $('#language').textContent=tr('EN','RU')
  $('#stations').textContent=tr('Станции','Stations')
  $('#catalog').lastChild.textContent=tr('Все миссии','All missions')

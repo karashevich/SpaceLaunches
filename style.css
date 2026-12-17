@@ -337,3 +337,9 @@ body:not(.flying) #comms{display:none}
 @media(any-pointer:coarse){
  article h1,article #date,#hud .topline b,#hud .kicker{pointer-events:auto;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
 }
+#swipeHint{display:none}
+@media(any-pointer:coarse){
+ #swipeHint{display:flex;align-items:center;gap:8px;width:fit-content;min-height:28px;margin:-4px 0 5px;color:#b9bfca;font-size:12px;pointer-events:auto;touch-action:pinch-zoom;user-select:none}
+ #swipeHint svg{width:18px;height:18px;color:var(--a);stroke-linecap:round;stroke-linejoin:round}
+ #swipeHint>*{pointer-events:none}
+}
