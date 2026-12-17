@@ -1,0 +1,74 @@
+// Exercise the actual Three.js mechanisms without starting WebGL or a browser.
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const vm=require('node:vm')
+const T=require('../assets/three.js')
+const source=['playback','cinema','deployment'].map(name=>fs.readFileSync(__dirname+'/../'+name+'.js','utf8')).join('\n')
+const material=new T.MeshPhongMaterial()
+const api={T,assert,V:T.Vector3,TAU:Math.PI*2,up:new T.Vector3(0,1,0),
+ flightObjects:new T.Group(),craft:new T.Group(),ship:new T.Group(),
+ blue:material,ivory:material,metal:material,steel:material,dark:material,
+ clamp:x=>Math.min(1,Math.max(0,x)),live:false,approach:1}
+vm.runInNewContext(source+`
+let index,events,itinerary
+const isMoon=()=>index===10,isSaturn=()=>index===10||index===11,venusFlight=()=>index===12,
+ suborbital=()=>false,smooth=x=>clamp(x)**2*(3-2*clamp(x))
+for(const [i,insertion,marks] of [
+ [0,294.6,[0,116.38,294.6,314.5,3180]],
+ [10,709,[0,162.3,549,709,6009,9856,10213,11723,15423,96298,222000,272990,273348,288697,362393,365774,369939.9]],
+ [16,510,[0,123,510,110000,111849,117900]],
+ [25,1634,[0,140,540,1634,3300,7200]],
+ [28,590,[0,125,333,590,1382400]],
+ [29,510,[0,123,510,86400,172800]]
+]){
+ index=i;events=marks.map(t=>[t]);itinerary={insertion,capture:273169}
+ const release=marks[releaseStep()]
+ buildStory()
+ let prev=-1
+ for(let j=0;j<=100*(events.length-1);j++){
+ const t=missionSeconds(j/100)
+ assert(t>prev,'Mission time reversed on '+index)
+ assert(Math.abs(cursorAt(t)-j/100)<1e-6)
+ prev=t
+ }
+ for(const t of [marks[1],marks[2],insertion,release-1,release,release+3]){
+ assert.equal(shotAt(t).ink,0,'Orbit visible during separation on '+index)
+ }
+ assert.equal(shotAt(release+5000).ink,1)
+ const point=new V(0,1+45/6371,0)
+ const cameraAt=t=>{
+  const plane=new T.Quaternion()
+  frameAscent(plane,point,shotAt(t))
+  assert(point.clone().applyQuaternion(plane).z>.1,'Stack behind limb on '+i)
+  return plane
+ }
+ const before=cameraAt(marks[1]-5),after=cameraAt(marks[1]+5)
+ assert(before.angleTo(after)>.1,'No staging parallax on '+i)
+ assert(before.angleTo(cameraAt(marks[1]-5))<1e-6,'Seek changed viewpoint')
+ if(i===10){
+ rig={mount:new V(0,89.737,0),scale:5.4}
+ const dock=apolloMotion(release+520.7,520.7)
+ assert.equal(dock.turn,1)
+ assert.equal(dock.retreat,0)
+ const contact=rig.mount.y+dock.offset-.911*rig.scale
+ assert(Math.abs(contact-(dock.lmY+.69*4.35))<1e-8)
+ assert(apolloMotion(15424,3701).retreat>0)
+ }
+}
+for(const [i,before,during,after] of [[25,68,95,130],[16,-1470,-700,-210],[28,0,29,60]]){
+ index=i;rig={drives:[]};craft.clear()
+ arrayWing(1,0,1.14,.5,4,i===16)
+ function sample(age){
+ rig.drives.forEach(drive=>drive(0,age))
+ craft.updateMatrixWorld(true)
+ const values=craft.children.flatMap(o=>o.matrixWorld.toArray())
+ assert(values.every(Number.isFinite))
+ return {values,x:craft.children.at(-1).position.x}
+ }
+ const start=sample(before),mid=sample(during),end=sample(after)
+ assert(start.x<mid.x&&mid.x<end.x)
+ assert.deepEqual(sample(during),mid,'Rewinding changed the mechanism')
+ assert.deepEqual(sample(before),start)
+}
+`,api)
+console.log('Deployment clock, trajectory visibility, docking and array hinges passed')

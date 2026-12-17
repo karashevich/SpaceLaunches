@@ -33,10 +33,26 @@ function vehicleIcon(i){
  return '<svg class="vehicle" aria-hidden="true" viewBox="0 0 24 24">'+drawings[type]+'</svg>'
 }
 let music,analyser,frequencies
-const soundtrack=new Audio('assets/electricdreams.mp3')
+const playlist=[
+ ['electricdreams','Electric Dreams','Scott Buckley','https://www.scottbuckley.com.au/library/electric-dreams/'],
+ ['twilight-echo','Twilight Echo','Scott Buckley','https://www.scottbuckley.com.au/library/twilight-echo/'],
+ ['neon','Neon','Scott Buckley','https://www.scottbuckley.com.au/library/neon/']
+]
+const savedMusic=localStorage.getItem('musicTrack')
+let musicIndex=Math.max(0,playlist.findIndex(([id])=>id===savedMusic))
+const soundtrack=new Audio()
 soundtrack.loop=true;soundtrack.preload='none';soundtrack.volume=.31
+function loadMusic(){
+ const [id,title,artist,url]=playlist[musicIndex]
+ soundtrack.src='assets/'+id+'.mp3'
+ $('#musicSource').href=url
+ $('#musicSource').textContent=title+' · '+artist
+}
+loadMusic()
 const meter=$('#meter'),ctx=meter.getContext('2d')
+let meterFrame
 function spectrum(){
+ cancelAnimationFrame(meterFrame)
  const playing=!soundtrack.paused
  if(playing)analyser.getByteFrequencyData(frequencies)
  ctx.clearRect(0,0,44,24);ctx.fillStyle=playing?'#ff814f':'#ddd'
@@ -44,7 +60,7 @@ function spectrum(){
  const j=Math.round(1.63**i),value=playing?Math.max(1,Math.round((frequencies[j]/255)**1.5*8)):[2,4,3,6,4,8,2,6,4,3,2][i]
  for(let y=0;y<value;y++)ctx.fillRect(i*4,22-y*3,3,2)
  }
- if(playing)requestAnimationFrame(spectrum)
+ if(playing)meterFrame=requestAnimationFrame(spectrum)
 }
 spectrum()
 $('#sound').onclick=async()=>{
@@ -54,8 +70,33 @@ $('#sound').onclick=async()=>{
  frequencies=new Uint8Array(analyser.frequencyBinCount)
  music.createMediaElementSource(soundtrack).connect(analyser).connect(music.destination)
  }
- if(soundtrack.paused){await music.resume();await soundtrack.play()}else soundtrack.pause()
- const on=!soundtrack.paused
- $('#sound').classList.toggle('on',on);$('#sound span').textContent=soundLabel(on)
- $('#credit').hidden=!on;spectrum()
+ if(soundtrack.paused)await playMusic()
+ else soundtrack.pause()
 }
+async function playMusic(){
+ try{
+ await Promise.all([music.resume(),soundtrack.play()])
+ }catch(error){
+ if(error.name==='AbortError')return
+ soundtrack.pause()
+ console.warn('Music playback failed',error)
+ updateMusic()
+ }
+}
+function updateMusic(){
+ const on=!soundtrack.paused
+ $('#sound').classList.toggle('on',on)
+ $('#sound').setAttribute('aria-pressed',String(on))
+ $('#sound span').textContent=soundLabel(on)
+ $('#credit').hidden=!on
+ spectrum()
+}
+soundtrack.onplay=soundtrack.onpause=updateMusic
+function changeMusic(step){
+ musicIndex=(musicIndex+step+playlist.length)%playlist.length
+ loadMusic()
+ playMusic()
+ localStorage.setItem('musicTrack',playlist[musicIndex][0])
+}
+$('#musicPrev').onclick=()=>changeMusic(-1)
+$('#musicNext').onclick=()=>changeMusic(1)

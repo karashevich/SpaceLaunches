@@ -195,7 +195,10 @@ function lunarFrame(t,dt){
  const landing=index!==11&&nearMoon?smooth((t-landingTime+1950)/1650)*(1-smooth((t-447720.79)/1050)*(index===10?1:0)):0
  const capture=nearMoon?smooth((t-d.capture+12000)/10000)*(1-smooth((t-d.capture-680)/4200)):0
  const finalEarth=isSaturn()?smooth((t-d.end+3900)/2700):0
- const localShot=Math.max(capture,landing,finalEarth)
+ const split=t-362393
+ const undock=shot.undock=index===10&&auto?run(split,-780,365)*(1-run(split,245,600)):0
+ shot.ink*=1-undock
+ const localShot=Math.max(capture,landing,finalEarth,undock)
  if(localShot)shot.releaseView=Math.max(shot.releaseView,localShot)
  const highEllipses=index===26?smooth((t-d.insertion)/13000)*(1-smooth((t-d.dep)/24000)):0
  const distant=Math.max(highEllipses,smooth((Math.min(p.length(),delta.length()*2.2)-1.2)/19))
@@ -203,7 +206,7 @@ function lunarFrame(t,dt){
  const event=Math.floor(cursor),gap=(events[event+1]?.[0]||t)-events[event][0]
  const lapse=!fixedRate&&gap>25000&&t>=d.capture&&t<=d.ret&&!(index===10&&event===16)
  const coast=lapse?smooth(Math.min(t-events[event][0],events[event+1][0]-t)/Math.min(17000,gap*.42)):0
- const wide=system?1:Math.max(distant,coast)
+ const wide=system?1:Math.max(distant,coast)*(1-shot.deploy)*(1-undock)
  const local=nearMoon&&!solar&&!system?1-wide:0
  const plane=d.departure.clone().slerp(d.overview,system?1:smooth((t-d.dep)/23000))
  if(solar)plane.copy(d.solarView)
@@ -226,6 +229,7 @@ function lunarFrame(t,dt){
  const here=watch.at(epoch).normalize(),east=watch.at(epoch+1).sub(watch.at(epoch-1)).projectOnPlane(here).normalize()
  plane.slerp(axes(east,here),tracking)
  }
+ if(auto)frameAscent(plane,p,shot,1-tracking)
  plane.premultiply(new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ')))
  const earthQ=d.spin.clone().multiply(new T.Quaternion().setFromAxisAngle(up,t*TAU/86164.0905))
  const turn=plane.clone().multiply(earthQ)
@@ -238,10 +242,10 @@ function lunarFrame(t,dt){
  const follow=auto?Math.max(shot.follow,localShot):0
  const orbitalScale=scale
  const finalZoom=landing*smooth((t-landingTime+880)/780)
- const orbitZoom=nearMoon?base/RM*(1+1.4*capture+2.7*landing+15*finalZoom):base*(1+2.6*finalEarth)
+ const orbitZoom=nearMoon?base/RM*(1+1.4*capture+2.7*landing+15*finalZoom+10*undock):base*(1+2.6*finalEarth)
  scale=auto?Math.max(scale,base*shot.zoom*shot.follow,orbitZoom*localShot):scale
  anchor.lerp(p,1-orbitalScale*(1-follow)/scale)
- if(auto&&cursor<1.6)anchor.addScaledVector(p,-H*.07*smooth(cursor)*(1-smooth((cursor-1.1)/.5))/scale)
+ if(auto&&cursor<1.6)anchor.addScaledVector(p,-H*.035*smooth(cursor)*(1-smooth((cursor-1.1)/.5))/scale)
  // In a local shot the overview has zero weight. Avoid sampling weeks
  // of ephemerides every frame during ascent and separation.
  if(wide>0&&!solar){
@@ -291,7 +295,7 @@ function lunarFrame(t,dt){
  const site=origin.clone().addScaledVector(normal,radius)
  const pin=$('#marker')
  pin.classList.toggle('pinOnly',mobile||cursor>1)
- Object.assign(pin.style,{left:site.x+'px',top:h-site.y+'px',opacity:normal.z>0&&site.x>(mobile?22:w*.42)&&site.x<w-25&&site.y>90&&site.y<h-120&&radius>60&&!usePad()&&cursor>1.3?1:0})
+ Object.assign(pin.style,{left:site.x+'px',top:h-site.y+'px',opacity:normal.z>0&&site.x>(mobile?22:w*.42)&&site.x<w-25&&site.y>90&&site.y<h-120&&radius>60&&!usePad()&&cursor>1.3?shot.ink:0})
  moon.position.copy(at(m));moon.scale.setScalar(radius*RM);moon.visible=!solar
  const lunarNorth=m.clone().cross(luna.at(t+1800).sub(luna.at(t-1800))).normalize()
  moon.quaternion.copy(plane).multiply(axes(m.clone().negate(),lunarNorth).invert())
@@ -313,22 +317,23 @@ function lunarFrame(t,dt){
  lander.position.copy(pos)
  lander.quaternion.setFromUnitVectors(up,delta.clone().normalize().applyQuaternion(plane))
  lander.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(modelPitch,modelYaw,0)),focus)
+ if(undock>0)undockEagle(split,pos,body)
  fitVehicle(lander,moon,true)
  }
  const small=onLander?lander.scale.x:craft.scale.x
  drawSpent(t,plane,origin,radius,span)
- if(solar||system){ship.visible=plume.visible=craft.visible=lander.visible=false}
+ if(solar||system){sequenceGroup.visible=false;$('#sequence').hidden=true;ship.visible=plume.visible=craft.visible=lander.visible=false}
  star.visible=solar
  star.position.copy(at(s));star.scale.setScalar(radius)
  configureLine(annualTrack,plane,star.position,radius,t,solar?1:0)
  configureLine(solarTrack,plane,star.position,radius,t,solar?1:0)
- configureLine(moonTrack,plane,origin,radius,t,!solar&&wide>.4?1:0)
+ configureLine(moonTrack,plane,origin,radius,t,!solar&&wide>.4?(system?1:shot.ink):0)
  // Near the Moon draw in the co-moving lunar frame to resolve individual
  // revolutions. In the system frame every sample retains its inertial position.
  const moonDetail=local>.94
  const line=moonDetail?localTrack:routeLine
  localTrack.visible=routeLine.visible=false
- configureLine(line,plane,moonDetail?moon.position:origin,radius,t,solar||usePad()?0:(.94-focus*.45)*(1-.9*tracking))
+ configureLine(line,plane,moonDetail?moon.position:origin,radius,t,solar||usePad()?0:(.94-focus*.45)*(system?1:shot.ink*(1-smooth(tracking*3))))
  let first=0,count=Infinity
  if(moonDetail){
  const half=landing>.3?2200:index===26&&t<d.capture+870000?24000:7400
@@ -353,7 +358,7 @@ function lunarFrame(t,dt){
  skyLabel('meetingTag',meet,3,!solar&&wide>.88&&t<d.capture-18000&&meet.distanceTo(moon.position)>64?tr('Встреча','Encounter'):'')
  skyLabel('solarTag',star.position,star.geometry.parameters.radius*radius,solar?tr('Солнце','Sun'):'')
  const tag=$('#probeTag')
- tag.hidden=tracking>.1||solar||usePad()||focus>.2||!system&&(ship.visible||small>5||cursor<1.85)
+ tag.hidden=shot.deploy>.1||tracking>.1||solar||usePad()||focus>.2||!system&&(ship.visible||small>5||cursor<1.85)
  tag.style.left=pos.x+'px';tag.style.top=h-pos.y+'px'
 }
 

@@ -1,4 +1,4 @@
-# Orbita
+# Space Launches
 
 Explore 31 space launches from 1957 to 2023 on an interactive 3D globe. Follow Sputnik 1 through its first orbit, watch Apollo 11 leave Earth, or track the International Space Station.
 
@@ -10,32 +10,47 @@ From the project directory, start a static server.
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open [Orbita](http://127.0.0.1:8080/) in a WebGL browser. Opening `index.html` directly can prevent the browser from loading textures. The project includes its dependencies and assets. No build step is required.
+Open [Space Launches](http://127.0.0.1:8080/) in a WebGL browser. Opening `index.html` directly can prevent the browser from loading textures. The project includes its dependencies and assets. No build step is required.
 
 ## Deploy to GitHub Pages
 
 1. Open [Settings → Pages](https://github.com/karashevich/SpaceLaunches/settings/pages).
 2. Under **Build and deployment**, choose **Deploy from a branch**.
 3. Select **main** and **/ (root)**, then click **Save**.
-4. Once deployment finishes, open [Orbita on GitHub Pages](https://karashevich.github.io/SpaceLaunches/).
+4. Once deployment finishes, open [Space Launches on GitHub Pages](https://karashevich.github.io/SpaceLaunches/).
 
 The empty `.nojekyll` file tells GitHub Pages to serve the static files directly. Subsequent pushes to `main` update the site.
 
 ## Explore the timeline
 
 - Select a launch on the timeline, use the arrow keys, or search **All missions**. Adjust event spacing with the timeline buttons or Ctrl/⌘ and the mouse wheel.
+- On touchscreens, swipe left or right on the mission name or date to change missions. Tap to launch, pause or resume playback. Swipe up to launch or resume and down to exit playback.
 - Drag Earth to rotate it. Zoom with the wheel or the zoom buttons. The crosshair returns to the launch site.
 - Hover over a rocket or select it to inspect its specifications. Open **Mission** for the history and archival material.
-- Select **Launch** to start playback and hear archival radio clips where available. Music has a separate switch. The pixel meter uses Web Audio frequency analysis.
+- Select **Launch** to start playback and hear archival radio clips where available. Turn on music in the header, then use ‹ and › beside the title to switch tracks. The selected track loops and is remembered locally. The pixel meter uses Web Audio frequency analysis.
 - English is the default. Use **RU** or **EN** to switch languages without leaving the scene.
 
 ## Flight playback
+
+Use the speech bubble beside the mission name to show or hide selected radio exchanges for Vostok 1, Apollo 11 and Apollo 13. Before the first exchange, the panel shows when it will begin. Tap the transcript to open its source.
 
 Select a flight log entry or drag the slider to pause at a particular event. **Story** speeds up long transfers smoothly and keeps a steady pace through stage and spacecraft separation. The log shows mission time.
 
 For Earth orbit and lunar missions, choose a constant rate from 1× to 86,400×. At 1×, one second of playback equals one second of flight. Other launches offer 0.5×, 1×, 2× and 4×.
 
 **Follow** keeps the spacecraft in view with the camera aligned to the local vertical. If selected early, tracking begins at separation. Drag in **Close-up** to rotate the spacecraft or in **Overview** to rotate the scene. Rocket scale changes between launch pad, staging and orbital views.
+
+### Spacecraft separation
+
+Press Play on any of these paused local scenes. Drag the time slider in either direction to inspect the hardware. The route fades out during close shots and returns in the overview.
+
+- [Sputnik 1](http://127.0.0.1:8080/?mission=sputnik&phase=release) leaves the core stage and extends its four antennas.
+- [Hubble](http://127.0.0.1:8080/?mission=hubble&phase=release) unrolls its solar arrays while the shuttle arm holds it above the bay, following [NASA’s deployment account](https://science.nasa.gov/mission/hubble/observatory/missions-to-hubble/deployment/).
+- [Webb](http://127.0.0.1:8080/?mission=webb&phase=panels) starts opening its solar array 69 seconds after separation, as shown in [ESA’s launch footage](https://www.esa.int/media/webb-separation-from-ariane-5-en-360868). The launch sequence ends before the [later deployments](https://science.nasa.gov/mission/webb/deployment/).
+- [Apollo 11](http://127.0.0.1:8080/?mission=apollo-11&phase=release) turns around, docks and extracts Eagle. [Lunar undocking](http://127.0.0.1:8080/?mission=apollo-11&phase=undock) transfers tracking to Eagle.
+- [Venera 7](http://127.0.0.1:8080/?mission=venera-7&phase=descent) releases its descent capsule and deploys a parachute.
+
+Mechanisms, clearances, relative velocities and intermediate timings are illustrative. Vehicles from the same family share simplified hardware. Run `node scripts/check-deployment.cjs` to test clock continuity, line visibility, docking alignment and hinge motion.
 
 ### Apollo 11 walkthrough
 
@@ -57,7 +72,7 @@ In Story mode, each point on the solid trail is anchored to the rotating Earth a
 
 At constant playback rates, Earth rotation and spacecraft motion follow the selected time. After the first revolution, the display shows the current orbit in an inertial frame. Historical orbital elements remain fixed until the approximate decay phase.
 
-For Sputnik 1, `trajectory.js` uses one set of points for ascent and the first orbit. The clock accelerates after liftoff. Published altitudes vary slightly. The model uses an [initial orbit](https://ftp.russianspaceweb.com/sputnik_mission.html) of 228 × 947 km, an inclination of 65.1° and a period of 96.2 minutes. It solves Kepler’s equation for position along the ellipse. Orbital decay, intermediate altitudes, attitude and phase are illustrative. Sputnik 1 had no landing.
+For Sputnik 1, `trajectory.js` uses one set of points for ascent and the first orbit. The clock accelerates after liftoff. Published altitudes vary slightly. The model uses an [initial orbit](https://ftp.russianspaceweb.com/sputnik_mission.html) of 228 × 947 km, an inclination of 65.1° and a period of 96.2 minutes. It solves Kepler’s equation for position along the ellipse. Space Launchesl decay, intermediate altitudes, attitude and phase are illustrative. Sputnik 1 had no landing.
 
 `launchpad.js` models the pad in local coordinates measured in metres. The R-7 8K71PS is 29.17 m long according to [NASA’s vehicle data](https://www.nasa.gov/wp-content/uploads/static/history/SP-4408pt2.pdf#page=422). The tower and buildings are artistic reconstructions. The ascent path interpolates between key events. See also [NASA’s PS-1 reference](https://www.nasa.gov/wp-content/uploads/2023/04/sp-4405.pdf#page=124).
 
@@ -81,7 +96,7 @@ Other interplanetary missions show departure from Earth on a hyperbola with an a
 
 ### Space stations
 
-**Stations** includes four historical launches and tracking views for the ISS and Tiangong. Mir’s history includes an animated reconstruction. Assembly is represented by switching from a single module to the assembled station. Docked vehicles and solar array orientations are illustrative. Orbital altitude is shown to scale relative to Earth.
+**Stations** includes four historical launches and tracking views for the ISS and Tiangong. Mir’s history includes an animated reconstruction. Assembly is represented by switching from a single module to the assembled station. Docked vehicles and solar array orientations are illustrative. Space Launchesl altitude is shown to scale relative to Earth.
 
 `stations.js` loads local orbital elements and requests updates from CelesTrak for the [ISS](https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE) and [Tiangong](https://celestrak.org/NORAD/elements/gp.php?CATNR=48274&FORMAT=TLE). [satellite.js](https://github.com/shashwatak/satellite-js) runs SGP4 using the system clock. The display shows the element epoch in UTC. If data are missing or more than seven days from the current time, a demonstration orbit appears without coordinates. Predicted positions can diverge from actual positions after manoeuvres.
 
@@ -104,5 +119,5 @@ To regenerate the lunar tables, install NumPy, SciPy, Skyfield and skyfield-data
 - [Yuri Gagarin’s “Let’s go!”](https://commons.wikimedia.org/wiki/File:Gagarin-Poyekhali.ogg) and [NASA Historical Sounds](https://www.nasa.gov/historical-sounds/).
 - NASA and ESA/Hubble images include [Pillars of Creation](https://esahubble.org/images/heic1501a/), [Orion](https://esahubble.org/images/heic0601a/) and [Hubble Ultra Deep Field](https://esahubble.org/images/heic0406a/). Each image page lists the full credits.
 - Mission history draws on [early human spaceflight](https://www.nasa.gov/history/60-years-ago-soviets-select-their-first-cosmonauts/), [Venera](https://nssdc.gsfc.nasa.gov/planetary/venera.html), [Voyager](https://science.nasa.gov/mission/voyager/), [OSIRIS-REx](https://science.nasa.gov/mission/osiris-rex/osiris-rex-faq/) and [Chandrayaan-3](https://www.isro.gov.in/ISRO_EN/Chandrayaan3_Details.html).
-- [Electric Dreams](https://www.scottbuckley.com.au/library/electric-dreams/) by Scott Buckley — [www.scottbuckley.com.au](https://www.scottbuckley.com.au/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The browser loops the original MP3 and adjusts its volume.
+- [Electric Dreams](https://www.scottbuckley.com.au/library/electric-dreams/), [Twilight Echo](https://www.scottbuckley.com.au/library/twilight-echo/) and [Neon](https://www.scottbuckley.com.au/library/neon/) by Scott Buckley — [www.scottbuckley.com.au](https://www.scottbuckley.com.au/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The browser loops the original MP3s and adjusts playback volume.
 - [Solar System Scope](https://www.solarsystemscope.com/textures/) provides Earth Day Map 8K, Venus Atmosphere 2K and Stars Milky Way 2K under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The browser applies colour correction and lighting and renders Earth in greyscale.

@@ -33,11 +33,11 @@ let itinerary
 function prepareRoute(){
  hideCelestial()
  if(isMoon())return prepareLunar()
- const [lo,hi,inc]=orbitData[index]||[200,225,Math.max(51.6,sites[missions[index][2]][1])]
+ const [lo,hi,inc]=orbitData[index]||[200,225,Math.max(51.6,missionSite(index)[1])]
  const sub=suborbital(),ven=venusFlight()
  const transfer=!sub&&!orbitData[index]
  const period=index===0?5772:TAU*Math.sqrt((6371+(lo+hi)/2)**3/398600.44)
- const insertion=index===0?294.6:index===29?510:events[sub?2:3][0]
+ const insertion=index===0?294.6:isShuttle()?510:events[sub?2:3][0]
  // Match ascent angular velocity to periapsis velocity at insertion.
  const eccentricity=(hi-lo)/(2*6371+hi+lo)
  const offset=(insertion*.935/2.5)*TAU/period*Math.sqrt((1+eccentricity)/(1-eccentricity)**3)
@@ -201,7 +201,7 @@ function prepareRoute(){
  itinerary={inc,insertion,period,target,radius,motion,transfer,turn,trace,recurring}
 }
 function plotRoute(plane,origin,scale,progress,alpha,spinTime=0){
- if(!live)itinerary.trace(itinerary.transfer?Math.min(spinTime,events[4][0]):spinTime,progress)
+ if(!live&&alpha>.001)itinerary.trace(itinerary.transfer?Math.min(spinTime,events[4][0]):spinTime,progress)
  routeLine.visible=!live&&alpha>.001
  routeLine.position.copy(origin);routeLine.scale.setScalar(scale);routeLine.quaternion.copy(plane)
  routeInk.uniforms.pixels.value=scale
@@ -225,7 +225,7 @@ function preview(){
  if(mobile&&transfer)origin.y=h*.637
  const basis=earthBasis(itinerary.inc)
  const tilt=transfer?-.12:.79
- const plane=new T.Quaternion().setFromEuler(new T.Euler(lat-sites[missions[index][2]][1]*rad+.17,lon+.17+(90+sites[missions[index][2]][2])*rad,tilt,'YXZ'))
+ const plane=new T.Quaternion().setFromEuler(new T.Euler(lat-missionSite(index)[1]*rad+.17,lon+.17+(90+missionSite(index)[2])*rad,tilt,'YXZ'))
  if(transfer&&!venusFlight()){
  const projected=itinerary.target.clone().applyQuaternion(plane).multiplyScalar(R*.5)
  origin.set(w*(mobile?.50:.692),h*(mobile?.637:.467),0).sub(projected)
@@ -251,14 +251,14 @@ function preview(){
 }
 function satelliteNote(height,focus){
  const note=$('#callout')
- note.hidden=index!==0||!craft.visible||cursor>=events.length-1||cursor<3.12
+ note.hidden=index!==0||!craft.visible||cursor>=events.length-1||cursor<3
  if(note.hidden)return
  const x=craft.position.x,y=h-craft.position.y
  const left=x>w*.785&&!mobile||mobile&&x>w*.55
  const dx=craft.scale.x*.44+(mobile?7:13)
  const msg=cursor>=6?tr('Передатчик замолчал','Transmitter silent'):cursor>=4&&cursor<4.2?tr('Апогей · 947 км','Apogee · 947 km'):tr('83,6 кг · Ø 58 см','83.6 kg · Ø 58 cm')
- const text='<b>'+tr('ПС-1','PS-1')+'</b><br>'+msg+(focus>.55?'<br>'+tr('4 антенны · 20 и 40 МГц','4 antennas · 20 & 40 MHz'):'')
- if(note.innerHTML!==text)note.innerHTML=text
+ const text='<b>'+tr('Спутник-1','Sputnik 1')+'</b><br>'+msg+(focus>.55?'<br>'+tr('4 антенны · 20 и 40 МГц','4 antennas · 20 & 40 MHz'):'')
+ if(note.dataset.caption!==text){note.innerHTML=text;note.dataset.caption=text}
  const width=note.offsetWidth
  note.style.left=Math.min(w-width-10,Math.max(mobile?6:w*.41,left?x-dx-width:x+dx))+'px'
  note.style.top=Math.min(mobile?h-430:h-172,Math.max(mobile?65:98,y-note.offsetHeight*(mobile&&focus>.5?1.12:.72)))+'px'

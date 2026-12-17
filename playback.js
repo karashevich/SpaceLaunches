@@ -2,7 +2,7 @@
 // when seeking, switching rate, or going backwards over a separation.
 let story=[]
 function releaseStep(){
- return isSaturn()?7:suborbital()?1:venusFlight()?4:index===29?2:3
+ return isSaturn()?7:suborbital()?1:venusFlight()||index===16?4:3
 }
 function buildStory(){
  const list=[]
@@ -12,9 +12,14 @@ function buildStory(){
  // the length of the *next* coast must not stretch the separation itself.
  const stagingRate=10
  function duration(k,gap){
+ if((index===5||index===7)&&k===events.length-2)return 32
  if(!k)return 12
+ if(index===16&&k===3)return 16
+ if(isSaturn()&&k===8)return 16
+ if(isSaturn()&&k===7)return 24
  if(k<=2)return Math.min(10,gap/stagingRate)
- if(index===12&&k===5)return 18
+ if(index===12&&k===5)return 21
+ if(index===10&&(k===14||k===15))return 14
  if(k===3&&isSaturn())return 25
  if(k===4&&isSaturn())return 22
  if(k===release)return 16
@@ -32,17 +37,37 @@ function buildStory(){
  if(!i){
  key(.31,4);key(.58,.21*gap);key(.78,.70*gap)
  beforeEnd(15)
+ }else if((index===5||index===7)&&i===events.length-2){
+ // Give the hatch, ejection and each touchdown time on screen.
+ for(const [u,left] of [[.18,660],[.31,602],[.35,600],[.49,592],[.58,540],[.68,310],[.74,300],[.78,292],[.89,40]])
+ key(u,gap-left)
+ }else if(index===16&&i===3){
+ key(.25,280);key(.66,1280);beforeEnd(15)
+ }else if(isSaturn()&&i===8){
+ fromStart(15);key(.33,75);key(.58,490)
+ }else if(isSaturn()&&i===7){
+ fromStart(15);key(.27,110);key(.48,events[i][0]===11723?520.7:749.8);key(.77,gap-110);beforeEnd(15)
  }else if(!suborbital()&&(i<=3||i===release)){
  if(gap>50){
  fromStart(15)
  if(gap>1000){
  if(i===3&&isSaturn()){key(.19,90);key(.36,450);key(.65,2000)}
- else {key(.26,65);key(.44,Math.min(290,gap*.19))}
+ else if(i===release&&index!==1){key(.29,54);key(.53,155);key(.72,Math.min(390,gap*.4))}
+ else {
+ key(.26,65);key(.44,Math.min(290,gap*.19))
+ if(index===16&&i===2)key(.59,gap-1100)
+ else if(index===29&&i===2)key(.63,gap-920)
+ else if(i+1===release)key(.64,gap-85)
+ }
  }
  if(i<3||i+1===release){beforeEnd(15)}
  }
  }else if(isSaturn()&&i===4){
  key(.85,gap-95);beforeEnd(12)
+ }else if(index===10&&b===362393){
+ key(.5,gap-900);key(.81,gap-90);beforeEnd(15)
+ }else if(index===10&&a===362393){
+ fromStart(15);key(.42,270);key(.65,880)
  }else if(isMoon()&&b===itinerary.capture&&gap>2500){
  key(.77,gap-540)
  }else if(isMoon()&&((index===10&&b===369939.9)||(!isSaturn()&&b===itinerary.end))){
@@ -52,7 +77,7 @@ function buildStory(){
  }else if(isSaturn()&&i===6){
  key(.65,gap-130);beforeEnd(15)
  }else if(index===12&&i===5){
- key(.49,gap-2100);key(.63,gap-1740);key(.88,gap-310)
+ key(.28,gap-2900);key(.46,gap-2100);key(.68,gap-1740);key(.88,gap-310)
  }
  elapsed+=seconds
  }

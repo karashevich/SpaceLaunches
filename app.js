@@ -1,4 +1,4 @@
-const icons={grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',wave:'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',arrow:'M4 12h16m-7-7 7 7-7 7',target:'M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',pin:'M19 10q0 5-7 12Q5 15 5 10a7 7 0 0 1 14 0M14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',rocket:'M8 15C9 8 15 3 21 3c0 6-5 12-12 13zM10 10H6l-4 5h6m6-1v4l-5 4v-6m-3 2-3 3M16 8l-1 1'}
+const icons={chat:'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',wave:'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',arrow:'M4 12h16m-7-7 7 7-7 7',target:'M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',pin:'M19 10q0 5-7 12Q5 15 5 10a7 7 0 0 1 14 0M14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',rocket:'M8 15C9 8 15 3 21 3c0 6-5 12-12 13zM10 10H6l-4 5h6m6-1v4l-5 4v-6m-3 2-3 3M16 8l-1 1'}
 const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.i))
 let index=5,rail=$('#rail'),track=$('#track'),modal=$('dialog'),content=$('section')
@@ -13,11 +13,12 @@ function select(i,first=false){
  if(i==null||i<0||i>=missions.length)return
  index=i;stopFlight();orient(first);plan();prepareRoute();modal.close();renderInfo(first) }
 function renderInfo(first){const i=index
- const m=missions[i],site=sites[m[2]],r=rockets[m[3]]
+ const m=missions[i],site=missionSite(i),r=rockets[m[3]]
  buildRocket(r[3])
  $('#date').textContent=date(m);$('h1').textContent=m[1];$('h1').style.fontSize=m[1].length>9?'clamp(34px,4.35vw,84px)':''
- $('#desc').textContent=m[4];$('#facts').innerHTML='<span>'+icon('pin')+site[0]+'</span><span>'+icon('rocket')+vehicleName(i)+'</span>'
- $('#team').innerHTML=complement(i)
+ $('#desc').textContent=m[4];$('#facts').innerHTML='<span>'+icon('pin')+site[0]+'</span><span>'+icon('rocket')+vehicleLink(i,vehicleName(i))+'</span>'
+ $('#team').innerHTML=crewLinks(i)
+ $('#ship').href=vehicleUrl(i)
  $('#pin').innerHTML='<span>'+site[0]+'</span>';$('#spec').innerHTML=specs(r);hideSpec()
  $('.event.active')?.classList.remove('active');track.children[rank()].classList.add('active')
  $('#prev').disabled=!rank();$('#next').disabled=rank()===missions.length-1
@@ -26,8 +27,39 @@ function renderInfo(first){const i=index
  $('#watch').textContent=index===27?tr('Смотреть на орбите','View in orbit'):tr('На орбите сейчас','In orbit now')
  center(!first)
 }
-function specs(r){if(en)return '<b>'+r[0]+'</b><br>Height ≈ '+r[1]+' m<br>Liftoff thrust ≈ '+r[2]+' MN';return '<b>'+r[0]+'</b><br>Высота ≈ '+r[1]+' м<br>Стартовая тяга ≈ '+r[2]+' МН'}
+function specs(r,label=r[0]){if(en)return '<b>'+label+'</b><br>Height ≈ '+r[1]+' m<br>Liftoff thrust ≈ '+r[2]+' MN';return '<b>'+label+'</b><br>Высота ≈ '+r[1]+' м<br>Стартовая тяга ≈ '+r[2]+' МН'}
 $('#prev').onclick=()=>select(chronology[rank()-1]);$('#next').onclick=()=>select(chronology[rank()+1])
+function enableMissionGestures(title){
+ let origin
+ title.onpointerdown=e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary){origin=null;return}
+  title.setPointerCapture(e.pointerId)
+  origin=e
+ }
+ title.onpointercancel=()=>{origin=null}
+ title.onpointerup=e=>{
+  if(!origin||origin.pointerId!==e.pointerId)return
+  const dx=e.clientX-origin.clientX,dy=e.clientY-origin.clientY,ms=e.timeStamp-origin.timeStamp
+  origin=null
+  const x=Math.abs(dx),y=Math.abs(dy)
+  if(x>=36&&x>1.3*y){
+   const next=chronology[rank()+(dx<0?1:-1)]
+   if(next==null)return
+   const flying=!!start
+   select(next,true)
+   if(flying)begin(false)
+  }else if(y>=36&&y>1.3*x){
+   if(dy>0){if(start)stopFlight()}
+   else if(!start)begin(false)
+   else if(paused)$('#pause')?.click()
+  }else if(x<10&&y<10&&ms<400){
+   if(!start)begin(false)
+   else $('#pause')?.click()
+  }
+ }
+}
+enableMissionGestures($('h1'))
+enableMissionGestures($('#date'))
 track.onclick=e=>{let b=e.target.closest('button');if(b)select(+b.dataset.id)}
 rail.onwheel=e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();return zoomRail(e.deltaY<0?1:-1)}if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollLeft+=e.deltaY}}
 window.addEventListener('resize',()=>center(false))
@@ -35,7 +67,7 @@ document.onkeydown=e=>{if(modal.open||e.target.type==='range')return;if(e.key===
 function hideSpec(){$('#spec').style.display='none'}
 $('#ship').onmouseenter=$('#ship').onfocus=()=>$('#spec').style.display='block'
 $('#ship').onmouseleave=$('#ship').onblur=hideSpec
-$('#ship').onclick=()=>details(true)
+
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('#full').hidden=true
 function show(html){content.innerHTML=html;modal.showModal();modal.scrollTop=0}
@@ -54,7 +86,7 @@ function catalog(onlyStations){
  }
  let search=$('section input')
  search.oninput=()=>{$('#rows').innerHTML=ordered().map((m,j)=>{const i=chronology[j];if(onlyStations&&i<27)return '';
- let site=sites[m[2]][0];return [...m,site,rockets[m[3]][0]].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())?`<button class="row" data-id="${i}"><span>${m[0].slice(0,4)}</span>${m[1]}<small>${site}</small></button>`:''}).join('')||tr('<p>Миссий не найдено</p>','<p>No results</p>')}
+ let site=missionSite(i)[0];return [...m,site,rockets[m[3]][0]].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())?`<button class="row" data-id="${i}"><span>${m[0].slice(0,4)}</span>${m[1]}<small>${site}</small></button>`:''}).join('')||tr('<p>Миссий не найдено</p>','<p>No results</p>')}
  search.oninput();$('#rows').onclick=track.onclick;search.focus()
 }
 const photos=[['1501','Столпы Творения · туманность Орёл'],['0601','Туманность Ориона'],['0406','Сверхглубокое поле Хаббла']]
@@ -65,10 +97,10 @@ function photo(i){
 }
 function iCountry(){return index===28?tr('Россия / США','Russia / USA'):index===30?tr('Китай','China'):''}
 function details(rocket=false){
- const m=missions[index],site=sites[m[2]],r=rockets[m[3]]
+ const m=missions[index],site=missionSite(index),r=rockets[m[3]]
  const country=iCountry()||(en?['USSR','USA','USA','France','Japan','ESA / NASA / CSA','India','China','China'][m[2]]:['СССР','США','США','Франция','Япония','ЕКА / NASA / CSA','Индия','Китай','Китай'][m[2]])
- const hardware=`<h3>${tr('Ракета-носитель','Launch vehicle')}</h3><p>${country} · ${specs(r)}<br>${complement(index)}<br>${site[0]} · ${site[1]}° ${tr('с. ш.','N')} · ${Math.abs(site[2])}° ${en?(site[2]<0?'W':'E'):(site[2]<0?'з. д.':'в. д.')}</p>`
- show(`<div class="kicker">${date(m)}</div><h2>${m[1]}</h2>${rocket?hardware:''}<p>${m[4]}</p><h3>${m[5]}</h3>${route(m)}<p>${m[6]}</p>${m[8]?`<h3>${tr('Радиопереговоры','Radio archive')}</h3>${m[9]}<audio controls src="assets/${m[8]}.mp3"></audio><a href="${m[8]==='gagarin'?'https://commons.wikimedia.org/wiki/File:Gagarin-Poyekhali.ogg':'https://www.nasa.gov/historical-sounds/'}" target="_blank">${tr('Архив записи','Audio source')}</a>`:''}<h3>${tr('Как прошла миссия','Mission highlights')}</h3><p>${m[7]}</p><div id="gallery"></div>${rocket?'':hardware}<small>${isMoon()?tr('Модель аппарата увеличена. Время указано по UTC.','Spacecraft enlarged for visibility. Times in UTC.'):tr('Схема полёта и модель носителя условны. Время и расстояния показаны без масштаба. Даты запусков приведены по UTC.','Illustrative models and routes. Times and distances are compressed. Launch dates use UTC.')}</small><br><a href="https://science.nasa.gov/mission/" target="_blank">${tr('Каталог миссий NASA','NASA mission catalogue')}</a>`)
+ const hardware=`<h3>${tr('Ракета-носитель','Launch vehicle')}</h3><p>${country} · ${specs(r,vehicleLink(index,r[0]))}<br>${site[0]} · ≈ ${site[1]}° ${tr('с. ш.','N')} · ${Math.abs(site[2])}° ${en?(site[2]<0?'W':'E'):(site[2]<0?'з. д.':'в. д.')}</p>`
+ show(`<div class="kicker">${date(m)}</div><h2>${m[1]}</h2>${crewLinks(index,true)}${rocket?hardware:''}<p>${m[4]}</p><h3>${m[5]}</h3>${route(m)}<p>${m[6]}</p>${m[8]?`<h3>${tr('Радиопереговоры','Radio archive')}</h3>${m[9]}<audio controls src="assets/${m[8]}.mp3"></audio><a href="${m[8]==='gagarin'?'https://commons.wikimedia.org/wiki/File:Gagarin-Poyekhali.ogg':'https://www.nasa.gov/historical-sounds/'}" target="_blank">${tr('Архив записи','Audio source')}</a>`:''}<h3>${tr('Как прошла миссия','Mission highlights')}</h3><p>${m[7]}</p><div id="gallery"></div>${rocket?'':hardware}<small>${isMoon()?tr('Модель аппарата увеличена. Время указано по UTC.','Spacecraft enlarged for visibility. Times in UTC.'):tr('Схема полёта и модель носителя условны. Время и расстояния показаны без масштаба. Даты запусков приведены по UTC.','Illustrative models and routes. Times and distances are compressed. Launch dates use UTC.')}</small><br><a href="https://science.nasa.gov/mission/" target="_blank">${tr('Каталог миссий NASA','NASA mission catalogue')}</a>`)
  if(index===0)content.insertAdjacentHTML('beforeend',tr('<p>ПС-1 · масса 83,6 кг, диаметр 58 см. Четыре антенны передавали сигналы на частотах 20,005 и 40,002 МГц.</p>','<p>PS-1 · 83.6 kg, diameter 58 cm. Four antennas transmitted on 20.005 and 40.002 MHz.</p>'))
  content.insertAdjacentHTML('beforeend','<p><small>Earth, Venus, Milky Way · <a href="https://www.solarsystemscope.com/textures/" target="_blank">Solar System Scope</a> · <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · '+tr('цветокоррекция','colour grading')+'</small></p>')
  if(index===16)photo(0)
@@ -88,15 +120,16 @@ function route(m){
 const soundLabel=on=>on?tr('Звук вкл.','Sound on'):tr('Звук выкл.','Sound off')
 function language(){
  translateData();timeline()
- $('strong').lastChild.textContent=tr('ОРБИТА','ORBITA')
- document.title=tr('Орбита — история космических запусков','Orbita — spaceflight history')
+ document.title=tr('Space Launches — история космических запусков','Space Launches — spaceflight history')
  $('#language').textContent=tr('EN','RU')
  $('#stations').textContent=tr('Станции','Stations')
  $('#catalog').lastChild.textContent=tr('Все миссии','All missions')
  $('#more').firstChild.textContent=tr('О миссии ','Mission ')
+ $('#musicPrev').setAttribute('aria-label',tr('Предыдущий трек','Previous track'))
+ $('#musicNext').setAttribute('aria-label',tr('Следующий трек','Next track'))
  $('#sound span').textContent=soundLabel($('#sound').classList.contains('on'))
  $('.bar b').textContent=tr('Хронология запусков','Launch timeline')
- for(const [id,a,b] of [['sound','Музыка','Music'],['full','На весь экран','Fullscreen'],['close','Закрыть','Close'],['ship','Ракета','Rocket'],['prev','Назад','Previous'],['next','Далее','Next'],['plus','Приблизить','Zoom in'],['minus','Отдалить','Zoom out'],['reset','Сбросить вид','Reset view'],['less','Сжать шкалу','Zoom timeline out'],['extra','Растянуть шкалу','Zoom timeline in']]){
+ for(const [id,a,b] of [['sound','Музыка','Music'],['full','На весь экран','Fullscreen'],['close','Закрыть','Close'],['ship','Ракета в Википедии','Rocket on Wikipedia'],['prev','Назад','Previous'],['next','Далее','Next'],['plus','Приблизить','Zoom in'],['minus','Отдалить','Zoom out'],['reset','Сбросить вид','Reset view'],['less','Сжать шкалу','Zoom timeline out'],['extra','Растянуть шкалу','Zoom timeline in']]){
  const el=$('#'+id);el.title=tr(a,b);el.setAttribute('aria-label',el.title)
  }
 }
@@ -114,14 +147,31 @@ function zoomRail(by){
 }
 $('#less').onclick=()=>zoomRail(-1);$('#extra').onclick=()=>zoomRail(1)
 const linkParams=new URLSearchParams(location.search)
-const lunarIds=new Map([['apollo-11',10],['apollo-13',11],['luna-17',13],['change-3',21],['chandrayaan-3',26]])
-language();select(lunarIds.get(linkParams.get('mission'))??0,true);zoomRail(0)
+const missionIds=new Map([['sputnik',0],['venera-7',12],['hubble',16],['webb',25],['voyager-1',15],['zarya',28],['starlink',23],['apollo-11',10],['apollo-13',11],['luna-17',13],['change-3',21],['chandrayaan-3',26]])
+language();select(missionIds.get(linkParams.get('mission'))??0,true);zoomRail(0)
 const phaseLink=linkParams.get('phase')
-if(isMoon()&&['tli','stage1','stage2','landing'].includes(phaseLink)){
+if(['release','panels','stage1','stage2'].includes(phaseLink)||
+ isMoon()&&['tli','landing'].includes(phaseLink)||
+ index===10&&phaseLink==='undock'||index===12&&phaseLink==='descent'){
  preview()
  begin(false)
- const startOfShot={stage1:events[1][0]-6,stage2:events[2][0]-6,tli:itinerary.burn,landing:(index===10?369939.9:itinerary.end)-900}
+ const release=events[releaseStep()][0]
+ const startOfShot={
+ release:release-(index===16?1930:index===29?340:index===0?22:12),
+ panels:release+(index===16?-1470:index===25?65:9),
+ stage1:events[1][0]-6,stage2:events[2][0]-6,
+ undock:362353,descent:events.at(-1)[0]-2140,
+ tli:itinerary.burn,landing:(index===10?369939.9:itinerary.end)-900
+ }
  seek(cursorAt(startOfShot[phaseLink]))
 }
 requestAnimationFrame(frame)
 new ResizeObserver(()=>zoomRail(0)).observe(rail)
+
+// Warm the browser cache once for each shared crew photograph.
+const crewPhotos=[...new Set(Object.values(portraits).flat().map(row=>row[2]))].map(file=>{
+ const photo=new Image()
+ photo.fetchPriority='low'
+ photo.src='assets/crew/'+file+'.jpg'
+ return photo
+})
