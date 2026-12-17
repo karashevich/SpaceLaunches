@@ -1,7 +1,7 @@
 const updateJourney=(()=>{
  const menu=$('#expedition'), panel=$('#journey')
- const dates=['1969-07-16','1971-07-26','1970-11-10','1996-12-04','2011-11-26','2020-07-30','1977-09-05','1977-08-20']
- const names=['Аполлон-11|Apollo 11','Аполлон-15|Apollo 15','Луноход-1|Lunokhod 1','Sojourner','Curiosity','Perseverance','Вояджер-1|Voyager 1','Вояджер-2|Voyager 2']
+ const dates=['1969-07-16','1971-07-26','1970-11-10','1996-12-04','2011-11-26','2020-07-30','1977-09-05','1977-08-20','2013-12-01','2023-07-14']
+ const names=['Аполлон-11|Apollo 11','Аполлон-15|Apollo 15','Луноход-1|Lunokhod 1','Sojourner','Curiosity','Perseverance','Вояджер-1|Voyager 1','Вояджер-2|Voyager 2','Юйту|Yutu','Прагьян|Pragyan']
  const local=s=>s.split('|')[+en]||s.split('|')[0]
  const clip=x=>Math.min(1,Math.max(0,x))
  const ease=x=>clip(x)**2*(3-2*clip(x))
@@ -18,6 +18,8 @@ const updateJourney=(()=>{
     tr('Экипаж устанавливает приборы, в том числе лазерный отражатель для измерения расстояния до Луны.','The crew sets up instruments including a laser reflector to measure the distance to the Moon.'),
    tr('Оба астронавта возвращаются в кабину с образцами и закрывают люк.','Both astronauts return to the cabin with samples and seal the hatch.'),
    tr('Взлётная ступень уходит на встречу с командным модулем. Нижняя ступень остаётся на Луне.','The ascent stage lifts off to rendezvous with the command module. The descent stage stays behind.')]
+  if(i===8)return [tr('14 декабря 2013 года. «Чанъэ-3» садится в Море Дождей.','14 December 2013. Chang’e 3 lands in Mare Imbrium.'),tr('«Юйту» раскрывает солнечные батареи и заезжает на подъёмник. Платформа опускается.','Yutu deploys its solar wings and boards the lift. The platform lowers.'),tr('Шесть колёс сходят с направляющих на реголит.','All six wheels leave the rails for lunar soil.'),tr('«Юйту» начинает исследование поверхности Луны.','Yutu begins exploring the Moon.')]
+  if(i===9)return [tr('23 августа 2023 года. «Викрам» садится в южных широтах Луны.','23 August 2023. Vikram lands in the southern lunar highlands.'),tr('Раскрываются две секции трапа и солнечная панель «Прагьяна».','The two ramp sections and Pragyan’s solar panel deploy.'),tr('«Прагьян» съезжает на лунный грунт.','Pragyan rolls down onto the Moon.'),tr('Луноход исследует состав реголита.','The rover studies the composition of lunar soil.')]
   if(i===2)return [tr('17 ноября 1970 года. «Луна-17» садится в Море Дождей.','17 November 1970. Luna 17 lands in Mare Imbrium.'),tr('С платформы опускаются направляющие.','The platform deploys its ramps.'),tr('Восьмиколёсный «Луноход-1» съезжает на грунт.','Eight-wheeled Lunokhod 1 rolls down to the surface.'),tr('Водители на Земле ориентируются по телекадрам. За всю миссию пройдено около 10,5 км.','Drivers on Earth use TV images to steer. The rover covered about 10.5 km in total.')]
   if(i===3)return [tr('4 июля 1997 года. Pathfinder отскакивает от поверхности Марса на воздушных подушках.','4 July 1997. Pathfinder bounces on airbags on Mars.'),tr('Подушки сдуваются, раскрываются панели посадочного аппарата.','The bags deflate and the lander petals unfold.'),tr('Sojourner спускается по трапу на шести колёсах.','Sojourner rolls down the ramp on six wheels.'),tr('Марсоход подъезжает к камням для анализа их состава. За миссию он преодолел около 100 м.','The rover approaches rocks to measure their composition. It travelled about 100 m in total.')]
   if(i<6)return [i===4?tr('6 августа 2012 года · кратер Гейла. После отделения парашюта работает двигательная ступень.','6 August 2012 · Gale crater. Powered descent after parachute separation.'):tr('18 февраля 2021 года · кратер Езеро. Двигательная ступень тормозит над площадкой.','18 February 2021 · Jezero crater. The descent stage brakes over the landing site.'),tr('«Небесный кран» опускает марсоход на тросах прямо на колёса.','The sky crane lowers the rover on bridles to land directly on its wheels.'),tr('После касания тросы обрезаются. Ступень улетает в сторону.','At touchdown the bridles are cut and the stage flies clear.'),i===4?tr('Curiosity едет по дну кратера к горе Шарп, изучая слои осадочных пород.','Curiosity crosses the crater floor toward Mount Sharp to study sedimentary layers.'):tr('Perseverance исследует древнюю речную дельту и отбирает керны для хранения в пробирках.','Perseverance explores an ancient delta and collects rock cores in sample tubes.')]
@@ -29,7 +31,7 @@ const updateJourney=(()=>{
    (i===6?'2012':'2018')+tr(' · Пересечение гелиопаузы, границы солнечного ветра.',' · Crossing the heliopause, the boundary of the solar wind.'),tr('Межзвёздное пространство','Interstellar space')]
  }
  function surface(canvas,i){
-  const mars=i>=3,crew=i<2,crane=i>=4
+  const mars=i>=3&&i<=5,crew=i<2
   const gl=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,180)
   gl.setPixelRatio(Math.min(2,devicePixelRatio))
   scene.background=new T.Color(mars?0xe5a77e:0x030611)
@@ -45,7 +47,7 @@ const updateJourney=(()=>{
   const ball=(p,c,x,y,z,r)=>shape(p,new T.SphereGeometry(r,20,14),c,x,y,z)
   const tube=(p,c,x,y,z,r,h,b=r)=>shape(p,new T.CylinderGeometry(r,b,h,16),c,x,y,z)
   function rod(p,c,a,b,r=.04){
-   const v=new T.Vector3(...b).sub(new T.Vector3(...a)),o=tube(p,c,...a,r,v.length)
+   const v=new T.Vector3(...b).sub(new T.Vector3(...a)),o=tube(p,c,...a,r,v.length())
    o.position.addScaledVector(v,.5)
    o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())
    return o
@@ -61,24 +63,28 @@ const updateJourney=(()=>{
    rock.scale.set(1.7,.35+rand()*.45,1)
    rock.rotation.y=rand()*6
   }
-  const base=group(scene,-3),top=group(base),car=group(scene),ramp=group(base,1.35,1.4)
+  const landing=crew?null:roverLanding(i,{scene,group,box,tube,ball,rod,ease,mix,clip})
+  let zoom=1
+  if(landing)canvas.onwheel=e=>{
+   e.preventDefault()
+   zoom=Math.max(.52,Math.min(2,zoom*Math.exp(e.deltaY*.001)))
+  }
+  const base=group(scene,-3),top=group(base),car=group(scene)
   const shadow=(r)=>tube(scene, mars?0x77412e:0x383840,0,.009,0,r,.014)
   const shade=shadow(1.6),trackShadow=shadow(1.4)
   shade.position.x=-3
   const flame=(p,y)=>{const f=tube(p,0xffcb71,0,y, .23,1.3,.01);f.material.emissive.setHex(0xf46322);return f}
   const fire=flame(base,-.25),lift=flame(top,-.45)
   lift.visible=false
-  const bags=[],lines=[],wheels=[],people=[]
-  if(!crane){
-   tube(base,i===3?white:gold,0,.96,0,1.38,.86,1.48)
+  const wheels=[],people=[]
+  if(crew){
+   tube(base,gold,0,.96,0,1.38,.86,1.48)
    for(let j=0;j<4;j++){
     const leg=group(base);leg.rotation.y=j*Math.PI/2
     rod(leg,white,[0,1.32,1],[0,.1,2.13],.075)
     for(const s of [-1,1])rod(leg,dark,[s*.7,.6,1],[0,.38,1.9])
     tube(leg,gold,0,.08,2.13,.19,.13,.32)
-    bags.push(ball(leg,white,0,1.1,1.25,1.16))
    }
-   for(const s of [-1,1])box(ramp,white,1.56,0,s*.65,3.15,.08,.36)
    if(crew){
     top.position.y=1.42
     box(top,dark,0,.88,0,2.15,1.65,1.88)
@@ -93,15 +99,11 @@ const updateJourney=(()=>{
     rod(top,white,[0,2,0],[0,2.75,0])
     tube(top,white,0,2.75,0,.45,.18,.06).rotation.z=.62
    }
-  }else{
-   box(base,gold,0,0,0,2.5,.58,1.65)
-   for(const s of [-1,1])for(const d of [-1,1]){
-    tube(base,dark,1.32*s,-.2,d*.83,.14,.48,.28).rotation.z=s*.35
-    lines.push(tube(scene,white,-3+s*.84,0,d*.56,.017,1))
-   }
   }
-  const axleCount=i===2?4:i===1?2:3
-  box(car,i===1?gold:white,0,.76,0,2.36,.34,1.35)
+  if(!crew){base.visible=car.visible=shade.visible=false}
+  if(i===1){
+  const axleCount=2
+  box(car,gold,0,.76,0,2.36,.34,1.35)
   for(const s of [-1,1])for(let a=0;a<axleCount;a++){
    const x=-1.05+2.1*a/(axleCount-1)
    rod(car,dark,[0,.77,s*.55],[x,.32,s*.86],.06)
@@ -111,20 +113,9 @@ const updateJourney=(()=>{
    box(w,white,0,0,s*.16,.04,.36,.025)
    wheels.push(w)
   }
-  if(i===2){
-   tube(car,white,0,1.16,0,1.04,.68,.78)
-   const lid=tube(car,blue,-1.13,2.3,0,1,.06);lid.rotation.z=-1.43
-  }else if(i===1){
    for(const s of [-1,1])box(car,white,-.4,1.22,s*.37,.12,.65,.6)
    tube(car,white,1,1.55,0,.035,1.3)
    tube(car,white,1,2.15,0,.34,.15,.06).rotation.z=-.8
-  }else{
-   box(car,i===3?blue:gold,0,.99,0,2.3,.16,1.5)
-   tube(car,white,.78,1.51,0,.065,.97)
-   box(car,white,.78,2,0,.39,.33,.62)
-   for(const s of [-1,1])tube(car,dark,.99,2,s*.16,.1,.1).rotation.z=Math.PI/2
-   rod(car,white,[1,.72,0],[1.68,.46,0],.09)
-   ball(car,dark,1.68,.46,0,.14)
   }
   if(crew)for(let j=0;j<2;j++){
    const p=group(scene),limbs=[]
@@ -149,15 +140,20 @@ const updateJourney=(()=>{
   canvas.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)*.009;drag=e.clientX}}
   canvas.onlostpointercapture=()=>drag=null
   return {draw(t){
-   const drop=ease(t),drive=ease(t-3),unfold=ease(t-1),roll=ease(t-2)
-   base.position.y=crane?5+4*(1-drop)+8*roll:i===3?Math.abs(Math.cos(t*10))*4*(1-drop):6*(1-drop)
-   base.position.x=-3-12*(crane?roll:0)
-   fire.visible=i!==3&&t<1
+   const w=canvas.clientWidth,h=canvas.clientHeight
+   gl.setSize(w,h,false);cam.aspect=w/h
+   if(landing){
+    kit.visible=trackShadow.visible=false
+    const [x,y,size]=landing(t)
+    const d=size*zoom*Math.max(1.38,1.58/cam.aspect)
+    cam.position.set(x+d*Math.sin(angle),y+d*.32,d*Math.cos(angle))
+    cam.lookAt(x,y,0);cam.updateProjectionMatrix();gl.render(scene,cam)
+    return
+   }
+   const drop=ease(t),roll=ease(t-2)
+   base.position.y=6*(1-drop)
+   fire.visible=t<1
    fire.scale.y=.8+.2*Math.sin(t*90)
-   shade.visible=!crane||t<2.2
-   bags.forEach(b=>b.visible=i===3&&t<1.6)
-   ramp.visible=!crew&&!crane
-   ramp.rotation.z=mix(1.4,-.46,unfold)
    car.visible=i!==0
    kit.visible=i===0&&t>4.45
    const deploy=ease(t-3),trip=ease(t-4),leave=ease((t-6)*1.12)
@@ -183,20 +179,11 @@ const updateJourney=(()=>{
       arm.rotation.x=mix(-leg.rotation.x-.4,-1.1,seated)
      }
     })
-   }else if(crane){
-    car.position.set(-3+10*drive,base.position.y-2.5-2.5*unfold-8*roll,0)
-    lines.forEach(l=>{l.visible=t<=2;l.scale.y=base.position.y-car.position.y-1;l.position.y=base.position.y-l.scale.y/2})
-   }else{
-    car.scale.setScalar(.68)
-    car.position.set(-3+4.65*roll+7*drive,base.position.y+1.4*(1-clip((roll-.29)/.61)),0)
-    car.rotation.z=-.46*Math.sin(Math.PI*roll)
    }
    trackShadow.visible=car.visible&&car.position.y<.3
    trackShadow.position.set(car.position.x,.02,car.position.z)
    wheels.forEach(w=>w.rotation.z=-car.position.x/.32)
-   const w=canvas.clientWidth,h=canvas.clientHeight
-   gl.setSize(w,h,false);cam.aspect=w/h
-   const focus=crew?(i===1?trip*(1-ease(t-5)):0):drive
+   const focus=i===1?trip*(1-ease(t-5)):0
    const x=mix(-1,car.position.x,focus)-leave*2,y=1.5+base.position.y*.5*(1-roll)+leave*9
    const distance=Math.max(crew?10:12,12/cam.aspect)*(1+.36*(1-drop)+leave*.45)
    cam.position.set(x+distance*Math.sin(angle),y+distance*.29,distance*Math.cos(angle))
@@ -209,7 +196,7 @@ const updateJourney=(()=>{
  panel.onkeydown=e=>e.stopPropagation()
  function open(i){
   clear()
-  const steps=chapters(i),space=i>=6
+  const steps=chapters(i),space=i===6||i===7
   panel.innerHTML='<nav><select aria-label="'+tr('Экспедиция','Expedition')+'">'+names.map((n,j)=>'<option '+(i===j?'selected':'')+'>'+local(n)+'</option>').join('')+'</select><button aria-label="'+tr('Закрыть','Close')+'">×</button></nav><canvas></canvas><nav><button>‹</button><button>Ⅱ</button><button>›</button><input type="range" min="0" step=".001" max="'+steps.length+'" aria-label="'+tr('Этап','Chapter')+'"></nav><output></output><small></small>'
   if(!panel.open)panel.showModal()
   panel.scrollTop=0
@@ -241,6 +228,7 @@ const updateJourney=(()=>{
   next.onclick=()=>seek(chapter+1)
   play.onclick=()=>{if(t===steps.length)t=0;running=!running;render()}
   canvas.addEventListener('pointermove',e=>{if(!running&&e.buttons)render()})
+  canvas.addEventListener('wheel',()=>{if(!running)render()})
   const observer=new ResizeObserver(()=>{if(canvas.isConnected&&panel.open)render()})
   observer.observe(canvas)
   const dispose=view.dispose
@@ -250,7 +238,7 @@ const updateJourney=(()=>{
  return date=>{
   const i=dates.indexOf(date)
   menu.hidden=i<0
-  menu.textContent='▷ '+(i>=6?tr('Путь «Вояджеров»','Voyager routes'):i<3?tr('Высадка на Луну','Lunar landings'):tr('На Марсе','On Mars'))
+  menu.textContent='▷ '+(i===6||i===7?tr('Путь «Вояджеров»','Voyager routes'):i<3||i>=8?tr('Высадка на Луну','Lunar landings'):tr('На Марсе','On Mars'))
   menu.onclick=()=>open(i)
  }
 })()
