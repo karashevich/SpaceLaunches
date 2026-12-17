@@ -9,7 +9,7 @@ const position = row => row.slice(1)
 const nearest = (rows, t) => rows.reduce((a,b) => Math.abs(a[0]-t) < Math.abs(b[0]-t) ? a : b)
 const near = (x, expected, tolerance) => assert(Math.abs(x-expected) < tolerance, x+' vs '+expected)
 
-for (const id of [10,11,13,21,26]) {
+for (const id of [10,11,13,21,26,31]) {
   const file = fs.readFileSync(path.join(__dirname,'..','assets','lunar-'+id+'.js'),'utf8')
   const d = JSON.parse(file.trim().split('=')[1].slice(0,-1))
   const rows = d.path
@@ -30,13 +30,18 @@ for (const id of [10,11,13,21,26]) {
   }
   // Hourly linear Moon samples have up to about 5 km of chord error.
   near(minAltitude, id===11?254:0, 7)
-  if (id===10 || id===11) {
+  if (id===10 || id===11 || id===31) {
     near(length(position(rows.at(-1))),R,.01)
     const injection = position(nearest(rows,d.dep))
     const vel=sub(position(nearest(rows,d.dep+2)),position(nearest(rows,d.dep-2))).map(x=>x/4)
     const angle=Math.asin(injection.reduce((n,x,k)=>n+x*vel[k],0)/length(vel)/length(injection))*180/Math.PI
     near(length(vel),10.833,.04)
-    near(angle,id===10?7.37:7.635,.2)
+    near(angle,id===31?7.43:id===10?7.37:7.635,.2)
+    if (id===31) {
+      near(d.cutoff-d.burn,350.71,.1)
+      near(length(injection)-R,173.679*1.852,.1)
+      near(length(position(nearest(rows,d.insertion)))-R,172.64,.1)
+    }
     if (id===10) {
       near(d.cutoff-d.burn,346.83,.1)
       near(length(injection)-R,334.5,.1)

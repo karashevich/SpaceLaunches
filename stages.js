@@ -16,9 +16,9 @@ function buildStages(){
  spent=[];spentGroup.clear()
  if(!isSaturn())return
  const a=index===10
- const impacts=a?[543.7,1213.7]:[546.9,1258.1]
+ const impacts=index===31?[560.839,1183.912]:a?[543.7,1213.7]:[546.9,1258.1]
  for(const [i,impact] of impacts.entries()){
- const start=events[i+1][0],apex=i?(a?589:632.2):(a?269.1:271.7)
+ const start=events[i+1][0],apex=index===31?(i?553.225:277.562):i?(a?589:632.2):(a?269.1:271.7)
  const initial=itinerary.path.at(start)
  const velocity=itinerary.path.at(start+1).sub(itinerary.path.at(start-1)).multiplyScalar(.5)
  const radial=initial.clone().normalize(),height=(initial.length()-1)*RE

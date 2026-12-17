@@ -98,7 +98,7 @@ overlay.add(new T.Mesh(new T.PlaneGeometry(2,2),blend))
 let vostokReturn
 function setupPad(){
  vehicle.clear()
- chute.scale.setScalar(1)
+ chute.scale.setScalar(1);chute.position.setScalar(0)
  clearStructure(chute);clearStructure(cargo);clearStructure(field)
  clearStructure(deck);clearStructure(barge);clearStructure(booster)
  arms.length=feet.length=0
@@ -121,8 +121,8 @@ function drawPad(){
  const t=missionSeconds(cursor)
  const recovery=index===23&&t>398&&t<539&&!closeup&&!following
  const site=recoverySites[index],end=events.length-1
- const windowSize=vostokReturn ? .82 : .38
- const landing=site&&cursor>end-windowSize&&!closeup&&!following
+ const windowSize=index===31?1:vostokReturn ? .82 : .38
+ const landing=site&&(!isMoon()||!lunarMode)&&cursor>end-windowSize&&!closeup&&!following
  localCaption.hidden=mobile||!recovery&&!landing
  if(!usePad()&&!recovery&&!landing)return
  field.visible=cargo.visible=!!landing
@@ -180,7 +180,9 @@ function drawPad(){
   lens.lookAt(0,height*.78+22,0)
  }
  if(landing){
-  if(vostokReturn){
+  if(index===31){
+   drawApolloReturn(end-cursor,angle,elevation)
+  }else if(vostokReturn){
    ground.position.y=0
    drawVostokReturn(t-events[end][0]+600,angle,elevation,site)
   }else{
@@ -196,7 +198,7 @@ function drawPad(){
    lens.lookAt(0,alt+2+3*smooth(u/.25),0)
   }
   flare.visible=exhaust.visible=false
-  for(const p of particles)p.visible=false
+  if(index!==31)for(const p of particles)p.visible=false
  }
  // Keep useful depth precision even when the horizon is kilometres away.
  lens.near=Math.max(.35,Math.min(12,(recovery||landing?lens.position.length():dist)*.045))
@@ -254,4 +256,36 @@ function drawVostokReturn(s,angle,elevation,site){
  localCaption.textContent=label
  if(mobile)$('#hud>small').firstChild.textContent=label
  $('#tele').textContent=tr('Высота ≈ ','Altitude ≈ ')+Math.round(y)+tr(' м',' m')
+}
+
+// Local ocean view, compressed vertical scale. The third main canopy lost
+// inflation before splashdown. Keep the rig reversible on the flight clock.
+function drawApolloReturn(left,angle,elevation){
+ const open=smooth((1-left)/.14),lost=smooth((.51-left)/.14),close=1-smooth(left/.32)
+ const alt=1950*left**3+68*left
+ ground.position.y=.35
+ cargo.position.set(1.7*left*Math.sin(13*left),alt,0)
+ chute.position.set(0,2.94,0)
+ chute.children.forEach((rig,i)=>{
+  const failure=i===2?lost:0,az=.02+i*TAU/3
+  const spread=.55*open+failure*.71+close*.18
+  rig.rotation.set(-spread*Math.sin(az),0,spread*Math.cos(az),'ZXY')
+  const width=3.15*open*(1-.89*failure)
+  rig.scale.set(width,3.15*(.58+.42*open),width)
+ })
+ const impact=1-smooth(left/.029)
+ for(let i=0;i<particles.length;i++){
+  const p=particles[i],a=i*2.4,r=1.84+impact*(.22+i%7*.42)
+  p.visible=impact>0
+  p.scale.setScalar(.24+.14*(i%6)+impact*.31)
+  p.position.set(r*Math.cos(a),.39+impact*(1.35-impact)*(.46+i%9*.23),r*Math.sin(a))
+  p.material.opacity=impact*(1.45-impact)
+ }
+ $('#hud .modelInfo').textContent=!left?tr('Тихий океан','Pacific Ocean'):lost>.5?tr('Снижение на двух куполах','Descent under two canopies'):tr('Раскрытие трёх парашютов','Three main parachutes')
+
+ const range=(mobile?1.47:1)*(119-96*close)/viewZoom
+ const targetY=alt+19-17*close
+ lens.position.set(range*Math.sin(angle),targetY+range*(elevation-.23),range*Math.cos(angle))
+ lens.lookAt(0,targetY,0)
+ $('#tele').textContent=left>0?tr('Высота ≈ ','Altitude ≈ ')+Math.round(alt)+tr(' м',' m'):tr('Приводнение','Splashdown')
 }

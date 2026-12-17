@@ -54,6 +54,7 @@ function restoreSection(o){
 }
 function burning(t){
  if(isSaturn()){
+ if(index===31)return t<159.56||t>=163&&t<549.06||t>=553.2&&t<694.67||t>=itinerary.burn&&t<itinerary.cutoff
  const a=index===10
  return t<(a?161.63:163.6)||t>=(a?164:166)&&t<(a?548.22:592.64)||
  t>=(a?552.2:596.9)&&t<itinerary.insertion-10||t>=itinerary.burn&&t<itinerary.cutoff
@@ -148,6 +149,7 @@ function drawVehicle({t,dir,pos,length,focus,trackMix=0,base,area,H,normal,shot,
  const discarded=[],shells=[]
  for(const o of ship.children){
  restoreSection(o)
+ if(o.userData.capsule)o.visible=t<fairingTime()
  if(o.userData.drop&&t>=events[o.userData.drop][0]){o.visible=false;discarded.push(o)}
  if(o.userData.shell!==undefined||o.userData.crown){o.visible=false;shells.push(o)}
  }

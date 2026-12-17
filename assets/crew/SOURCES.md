@@ -12,3 +12,4 @@
 - [sts31](https://commons.wikimedia.org/wiki/File:Sts-31_crew.jpg)
 - [yang](https://www.spacefacts.de/bios/portraits/international/yang_liwei.jpg)
 - [sts88](https://commons.wikimedia.org/wiki/File:STS-88_crew.jpg)
+- [Apollo 15 crew, S71-37963 · NASA](https://images-assets.nasa.gov/image/S71-37963/S71-37963~medium.jpg)

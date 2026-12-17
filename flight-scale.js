@@ -12,6 +12,18 @@ const flightSymbols={
  move:'M2 8h12M9 3l5 5-5 5'
 }
 const flightLabels=[
+ [/Down the ladder/,'down','Лестница','Ladder'],[/Lowering/,'down','Ровер','Rover'],
+ [/Unfolding/,'move','Сиденья','Seats'],[/Boarding/,'move','Экипаж','Board'],
+ [/Drive 1/,'move','Выезд 1','Drive 1'],[/Drive 2/,'move','Выезд 2','Drive 2'],[/Drive 3/,'move','Выезд 3','Drive 3'],
+ [/Station 1/,'stop','Элбоу','Elbow'],[/Station 6/,'stop','Хэдли','Hadley'],[/Soil sampling/,'move','Грунт','Sample'],
+ [/Drive back/,'move','Назад','Return'],[/Unloading/,'move','Образцы','Unload'],[/Parking and/,'stop','Парковка','Park'],
+ [/Docking/,'orbit','Стыковка','Dock'],[/jettison/,'split','Сброс','Drop'],[/Main parachutes/,'down','Купола','Chutes'],
+ [/powered descent/,'down','Тяга','Powered'],[/Final descent/,'down','Спуск','Descent'],
+ [/Onto the ladder/,'down','Лестница','Ladder'],[/First step/,'move','Шаг','Step'],
+ [/Second moonwalker/,'move','Выход 2','EVA 2'],[/Planting the flag/,'move','Флаг','Flag'],
+ [/Hatch closed/,'stop','Люк','Hatch'],[/Climbing to orbit/,'up','Подъём','Climb'],
+ [/Rover rollout/,'move','Съезд','Rollout'],[/First drive/,'move','Путь','Drive'],
+ [/Surface exploration/,'stop','Грунт','Surface'],[/Sky crane/,'down','Тросы','Crane'],
  [/Cryogenic/,'radio','Баки','Stir'],[/Houston,/,'radio','Хьюстон','Houston'],
  [/Haise/,'radio','Хлопок','Bang'],[/venting/,'radio','Утечка','Venting'],
  [/lifeboat/,'radio','Убежище','Lifeboat'],[/Aquarius status/,'radio','Проверка','Status'],
@@ -58,6 +70,7 @@ function buildFlightScale(slider){
   scale.classList.toggle('dense',gap<63)
   scale.classList.toggle('vertical',gap<24)
   scale.classList.toggle('compact',gap<15)
+  scale.classList.toggle('narrow',gap<10)
  })
  resize.observe(scale)
  return resize

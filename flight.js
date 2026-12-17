@@ -3,8 +3,9 @@ const V=T.Vector3,TAU=Math.PI*2,day=86400,clamp=x=>Math.min(1,Math.max(0,x)),smo
 let updateRadio,scaleObserver,voice,events,cursor,paused,speed=1,closeup=false,viewZoom,yaw,pitch,modelYaw,modelPitch,activeRow
 let following=false,followMix=0
 let stationTime=0,approach=0,focusMix=0,live=false,liveOrigin,liveAngle=0,liveTime,fromGlobe
-const isMoon=()=>[10,11,13,21,26].includes(index),isSaturn=()=>[10,11].includes(index),suborbital=()=>[3,6,8].includes(index)
+const isMoon=()=>[10,11,13,21,26,31].includes(index),isSaturn=()=>[10,11,31].includes(index),suborbital=()=>[3,6,8].includes(index)
 const orbitData={
+ 31:[172,174,29.679],
  0:[228,947,65.1],1:[225,1671,65.3],2:[306,339,64.9],5:[181,327,64.95],7:[180,231,65],9:[167,475,65],10:[191,193,32.54],11:[182,185,33],16:[590,610,28.5],19:[331,338,42.4],23:[440,440,53]
 }
 function plan(){
@@ -13,6 +14,7 @@ function plan(){
  const add=(...args)=>events.push(args)
  if(isMoon()){
   lunarPlan(add)
+  if(index!==11)landings.plan()
   if(index===11){
    for(const [at,len,ru,en] of apolloCues)events.push([at,ru,en,'CAPCOM',len])
    events.sort((a,b)=>a[0]-b[0])
@@ -58,7 +60,8 @@ function plan(){
  add(({3:999,6:922,8:780})[index],'Возвращение','Recovery')
  }else{
  const r7=rockets[m[3]][3]==='r7'
- add(r7?118:140,index===23?'Первая ступень':'Отделение ускорителей',index===23?'First stage':'Booster separation',r7?'≈ 45 km':'')
+ const axial=index===23||index===18
+ add(r7?118:140,axial?'Первая ступень':'Отделение ускорителей',axial?'First stage':'Booster separation',r7?'≈ 45 km':'')
  add(r7?300:index===25?540:360,index===23?'Сброс обтекателя':'Отделение ступени',index===23?'Fairing jettison':'Stage separation')
  add(index===25?1634:540,index===1?'На орбите со ступенью':'Отделение аппарата',index===1?'In orbit with core stage':'Spacecraft release')
  if(orbitData[index]){
@@ -76,7 +79,7 @@ function plan(){
  }else{
  add(3300,'Отлёт от Земли','Earth departure')
  if(index===14||index===15)voyagerPlan(add,index===15?1:2)
- else add(7200,original[index][5],english[index].split('|')[2])
+ else {add(7200,original[index][5],english[index].split('|')[2]);landings.plan()}
  }
  }
 }
@@ -193,9 +196,9 @@ function syncAudio(){
  if(updateRadio)return updateRadio(missionSeconds(cursor))
  if(voice){if(paused||cursor>3)voice.pause();else voice.play().catch(()=>{})}}
 function seek(n){if(n<3&&index===0)closeup=false;stationTime=0;approach=1;paused=true;cursor=n;voice?.pause()}
-function resetView(){resetEarthRail();resetStages();lunarMode=0;following=false;followMix=0;yaw=0;pitch=0;modelYaw=.18;modelPitch=0;viewZoom=1;closeup=false}
-function turnFlight(a,b){if(closeup||following){modelYaw+=a;modelPitch+=b}else{yaw+=a;pitch+=b}}
-function zoomFlight(by){if(railZoom(by))return;viewZoom=Math.max(.45,Math.min(4,viewZoom*by))}
+function resetView(){landings.reset();resetEarthRail();resetStages();lunarMode=0;following=false;followMix=0;yaw=0;pitch=0;modelYaw=.18;modelPitch=0;viewZoom=1;closeup=false}
+function turnFlight(a,b){if(landings.active)return landings.turn(a,b);if(closeup||following){modelYaw+=a;modelPitch+=b}else{yaw+=a;pitch+=b}}
+function zoomFlight(by){if(landings.active)return landings.scale(by);if(railZoom(by))return;viewZoom=Math.max(.45,Math.min(4,viewZoom*by))}
 const flightObjects=new T.Group()
 world.add(flightObjects,new T.AmbientLight(0xb2bed4,.52))
 const sun=new T.DirectionalLight(0xfff8ec,2.4);sun.position.set(-5,5,4);world.add(sun)
@@ -222,6 +225,7 @@ function makeLander(){
 }
 makeLander()
 function payload(){
+ for(const part of lander.children)part.visible=true
  if(station()||[14,15,16,25].includes(index))return buildVehicle(false)
  craft.traverse(o=>o.geometry?.dispose());craft.clear()
  function piece(g,x=0,y=0,z=0,m=metal){let o=new T.Mesh(g,m);o.position.set(x,y,z);craft.add(o);return o}
@@ -253,6 +257,7 @@ function payload(){
  }else{piece(new T.SphereGeometry(.47,28,24));piece(new T.CylinderGeometry(.32,.54,.69,18),0,-.63,0,dark)}
 }
 function stopFlight(){
+ landings.clear()
  hideVoyager()
  resetStages();hideCelestial();$('#sequence').hidden=true
  logSize.disconnect()
@@ -294,14 +299,12 @@ function fly(dt){
  if(!paused&&!modal.open&&approach<1){
  approach=clamp(approach+dt/2.6)
  if(approach===1)syncAudio()
- }else if(!live&&!paused&&!modal.open){
+ }else if(!live&&!paused&&!modal.open&&!landings.waiting){
  cursor=advancePlayback(dt)
  }
  if(cursor===end&&!live){
  if(!station()){
-  const arrived=!paused||activeRow!==end
   paused=true
-  if(arrived&&!modal.open)continueRoverMission(missions[index][0])
  }
  else if(!paused&&!modal.open)stationTime+=dt*(fixedRate||speed*190)
  }
@@ -347,7 +350,8 @@ function fly(dt){
  streak.visible=false
  if(voyagerActive())return showVoyager(t,dt)
  hideVoyager()
- if(isMoon())return lunarFrame(t,dt)
+ if(landings.update(t))return
+ if(isMoon())return lunarFrame(Math.min(t,itinerary.end),dt)
  const sub=suborbital()
  const {insertion,inc,target:moonPos}=itinerary
  

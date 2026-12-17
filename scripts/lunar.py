@@ -124,6 +124,7 @@ def parking(start,ins,burn,dep,state,low,sat):
         # SP-4029 ascent tables. Derivatives use the inertial speed and
         # flight-path angle. The Apollo 13 profile uses its own staging times.
         first,second=(162.3,549) if ins<720 else (164.3,593.5)
+        if ins==704.67:first,second=161.2,550.1
         heights=[0,.08,13.57,66.73,low-4,low]
         times=[0,8,83,first,second,ins]
         height=CubicHermiteSpline(times,heights,[0,.02,.245,.90,.069,0])
@@ -192,9 +193,9 @@ def surface(t,lat,lon):
 def lunar_arc(idx,tf,approach,end,back):
     p=unit(approach(tf)[:3]-moon(tf))
     n=unit(cross(p,approach(tf)[3:]-moon(tf,1)))
-    land,lat,lon={10:(369939.9,.674,23.473),13:(end,38.24,-35),21:(end,44.12,-19.51),26:(end,-69.37,32.35)}[idx]
-    rise=447720.79
-    tei=487498
+    land,lat,lon={10:(369939.9,.674,23.473),13:(end,38.24,-35),21:(end,44.12,-19.51),26:(end,-69.37,32.35),31:(376949.3,26.13222,3.63386)}[idx]
+    rise=617843.2 if idx==31 else 447720.79
+    tei=805796 if idx==31 else 487498
     if back:
         dest=unit(back(tei)[:3]-moon(tei))
         normal=unit(cross(dest,back(tei)[3:]-moon(tei,1)))
@@ -221,16 +222,16 @@ def lunar_arc(idx,tf,approach,end,back):
             dt=period(L+(high+110)/2,M)*round(days*86400/period(L+(high+110)/2,M))
             intervals.append((t0,t0+dt,high))
             t0+=dt
-    elif idx==10:
+    elif idx in (10,31):
         intervals=[(tf,tf+2*period(L+212,M),314)]
     else: intervals=[]
     t0=intervals[-1][1] if intervals else tf
     on=surface(land,lat,lon)
     # Allow for velocity loss on approach, reaching zero lateral speed at touchdown.
-    brake=754.89 if idx==10 else 850
+    brake=754.89 if idx==10 else 739.9 if idx==31 else 850
     arrive=arc(t0,land-brake/2,p,on,n,110,110,count(land-t0,110))
-    descent=PchipInterpolator([0,30,120,brake,4166 if idx==10 else 1700],
-                             [0,.06,1.5,15.2,110])
+    descent=PchipInterpolator([0,30,120,brake,4166 if idx in (10,31) else 1700],
+                             [0,.06,1.5,10.74 if idx==31 else 15.2,110])
     if back: leave=arc(rise,tei,surface(rise,lat,lon),dest,normal,110,110,count(tei-rise,110))
     def at(t):
         for a,b,high in intervals:
@@ -253,6 +254,7 @@ def sample(f,times):
 
 def generate(idx):
     iso,site,tf,end,low={
+        31:('1971-07-26T13:34',(28.61,-80.60),282906,1062713,172.64),
         10:('1969-07-16T13:32',(28.61,-80.60),273169,703115,191),
         11:('1970-04-11T19:13',(28.61,-80.60),277680,514481,183),
         13:('1970-11-10T14:44',(45.92,63.34),420000,565380,200),
@@ -268,6 +270,10 @@ def generate(idx):
     if idx==10:
         ins,burn,dep=709.33,9856.2,10213.03
         p=earth(dep,9.98,-164.84)*(R+334.5)
+    elif idx==31:
+        ins,burn,dep=704.67,10202.9,10563.61
+        # Seed angle compensates for the subsequent three-body correction (7.43 deg at TLI).
+        p,normal=aim(tf,dep,start,R+173.679*1.852,8.10)
     elif idx==11:
         ins,burn,dep=759.83,9346.3,9707.15
         p=earth(dep,-8.92,167.21)*(R+337.9)
@@ -277,21 +283,22 @@ def generate(idx):
     else:burn,dep,p,normal=other(idx,start,tf,low)
     approach=transfer(dep,tf,p,L+(254 if idx==11 else 110),normal,idx==26)
     # NASA timestamps the TLI state ten seconds after S-IVB cutoff.
-    cutoff=dep-10 if idx in (10,11) else dep
+    cutoff=dep-10 if idx in (10,11,31) else dep
     if cutoff<dep:
         drift=propagate(dep,cutoff,*np.split(approach(dep),2))
     if idx==26:
         park=raised(start,dep,approach(dep))
         times=np.r_[grid(0,ins,6)[:-1],grid(ins,dep,90)]
     else:
-        park=parking(start,ins,burn,cutoff,drift(cutoff) if cutoff<dep else approach(dep),low,idx<12)
+        park=parking(start,ins,burn,cutoff,drift(cutoff) if cutoff<dep else approach(dep),low,idx in (10,11,31))
         times=np.r_[grid(0,ins,4)[:-1],grid(ins,dep,24)]
     times=np.r_[times[:-1],grid(dep,dep+5000,44)[:-1],grid(dep+5000,tf-16000,600)[:-1],grid(tf-16000,tf,80)]
-    if idx in (10,11):
+    if idx in (10,11,31):
         if idx==10: entry,coords,sea,ret=702185.7,(-3.17,171.99),(13.31,-169.15),487498
+        elif idx==31: entry,coords,sea,ret=1061934.7,(10.,-171.),(26.13,-158.13),805796
         else: entry,coords,sea,ret=513645.7,(-28.23,173.44),(-21.63,-165.36),286190
         dest=earth(entry,*coords)*(R+122)
-        if idx==10:
+        if idx!=11:
             back=transfer(entry,ret,dest,L+110,-Z)
         else:
             # Coast through perilune, then target entry from the PC+2 burn.
@@ -320,7 +327,7 @@ def generate(idx):
         power=10.96*(end-entry)/(norm(dest)*np.arccos(unit(dest)@splash))
         return blend(dest,splash,1-(1-f)**power)*(R+descent(t-entry))
     if idx!=11:
-        landing=369939.9 if idx==10 else end
+        landing=369939.9 if idx==10 else 376949.3 if idx==31 else end
         times=np.r_[times,grid(landing-1000,landing,5)]
     times=np.unique(np.r_[times,burn,grid(dep-40,dep+40,2)])
     times=times[np.r_[True,np.diff(times)>0.001]]
@@ -341,7 +348,7 @@ def generate(idx):
 
 if __name__=='__main__':
     import sys
-    for i in map(int,sys.argv[1:] or [10,11,13,21,26]):
+    for i in map(int,sys.argv[1:] or [10,11,13,21,26,31]):
         data=generate(i)
         with open(f'assets/lunar-{i}.js','w') as f:
             f.write(f'lunarData[{i}]='+json.dumps(data,separators=(',',':'))+';\n')

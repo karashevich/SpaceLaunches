@@ -12,6 +12,7 @@ function buildStory(){
  // the length of the *next* coast must not stretch the separation itself.
  const stagingRate=10
  function duration(k,gap){
+ if(events[k].seconds)return events[k].seconds
  if((index===5||index===7)&&k===events.length-2)return 32
  if(!k)return 12
  if(index===16&&k===3)return 16
@@ -19,7 +20,7 @@ function buildStory(){
  if(isSaturn()&&k===7)return 24
  if(k<=2)return Math.min(10,gap/stagingRate)
  if(index===12&&k===5)return 21
- if(index===10&&(k===14||k===15))return 14
+ if((index===10||index===31)&&(k===14||k===15))return 14
  if(k===3&&isSaturn())return 25
  if(k===4&&isSaturn())return 22
  if(k===release)return [14,15].includes(index)?24:16
@@ -38,6 +39,18 @@ function buildStory(){
  if(radio){
  // Play each archive excerpt at its recorded cadence, then compress the coast.
  key(radio/seconds,radio,1)
+ }else if(index===10&&a===369939.9){
+ // Allow the descent engine to shut down before fast-forwarding to the EVA.
+ key(.27,2);key(.48,24)
+ }else if(index===31&&i===events.landing.first+8){
+ key(.34,710);key(.58,4516);key(.94,6533)
+ }else if(index===31&&i===events.landing.first+13){
+ key(.84,586)
+ }else if(index===31&&i===events.landing.first+11){
+ // Resolve the scoop before skipping the intervening sampling stops.
+ key(.08,5);key(.83,64)
+ }else if(events[i].seconds){
+ // Local shots sample a continuous fraction between adjacent log marks.
  }else if(!i){
  key(.31,4);key(.58,.21*gap);key(.78,.70*gap)
  beforeEnd(15)
@@ -59,7 +72,7 @@ function buildStory(){
  }else if(isSaturn()&&i===8){
  fromStart(15);key(.33,75);key(.58,490)
  }else if(isSaturn()&&i===7){
- fromStart(15);key(.27,110);key(.48,events[i][0]===11723?520.7:749.8);key(.77,gap-110);beforeEnd(15)
+ fromStart(15);key(.27,110);key(.48,index===31?682.3:index===10?520.7:749.8);key(.77,gap-110);beforeEnd(15)
  }else if(!suborbital()&&(i<=3||i===release)){
  if(gap>50){
  fromStart(15)
@@ -78,9 +91,9 @@ function buildStory(){
  }
  }else if(isSaturn()&&i===4){
  key(.85,gap-95);beforeEnd(12)
- }else if(index===10&&b===362393){
+ }else if(itinerary.undock&&b===itinerary.undock){
  key(.5,gap-900);key(.81,gap-90);beforeEnd(15)
- }else if(index===10&&a===362393){
+ }else if(itinerary.undock&&a===itinerary.undock){
  fromStart(15);key(.42,270);key(.65,880)
  }else if(isMoon()&&b===itinerary.capture&&gap>2500){
  key(.77,gap-540)

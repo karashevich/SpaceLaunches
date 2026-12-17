@@ -24,7 +24,10 @@ world.add(glow)
 const ship=new T.Group(),lineMat=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}),bodyMat=new T.MeshPhongMaterial({color:0x343b45,specular:0x707781,shininess:30})
 world.add(ship)
 function buildRocket(type){
- ship.traverse(o=>o.geometry?.dispose());ship.clear()
+ if(ship.userData.launcher===launchers.current()?.id&&ship.userData.launcher){ship.children.forEach(restoreSection);return}
+ launchers.clear()
+ // The lightweight geometry remains visible during the first fetch or offline failure.
+ launchers.load()
  function tube(profile,x=0,z=0,n=12,start=0,arc=2*Math.PI){
  let points=profile.map(([y,r])=>new T.Vector2(r,y))
  const body=new T.Mesh(new T.LatheGeometry(points,n,start,arc),bodyMat)
@@ -148,7 +151,7 @@ let downAt
 view.onpointerdown=e=>{globeTurn=null;downAt=[e.clientX,e.clientY];drag=[e.clientX,e.clientY];view.setPointerCapture(e.pointerId);auto=false}
 view.onpointermove=e=>{if(drag&&start){turnFlight((e.clientX-drag[0])*.009,(e.clientY-drag[1])*.009);drag=[e.clientX,e.clientY];return}if(drag){targetLon+=(e.clientX-drag[0])/R;targetLat=Math.max(-1.6,Math.min(1.6,targetLat+(e.clientY-drag[1])/R));drag=[e.clientX,e.clientY]}}
 view.onpointerup=e=>{
- if(!start||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>7)return
+ if(landings.active||!start||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>7)return
  const target=lander.visible?lander:craft.visible?craft:null
  if(target&&Math.hypot(e.clientX-target.position.x,h-e.clientY-target.position.y)<32)$('#focus').click()
 }
@@ -175,9 +178,10 @@ function renderFlight(){
 function frame(now){
  requestAnimationFrame(frame)
  let dt=Math.min(.1,(now-last)/1000);last=now
+ if(exploration.active)return
  if(start){
   fly(dt)
-  if(voyagerActive())return
+  if(voyagerActive()||landings.active)return
   // Once the local sky covers the canvas there is no need to draw the globe.
   if(!usePad()||approach<.93)renderFlight()
   else renderer.clear()

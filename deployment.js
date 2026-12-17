@@ -308,7 +308,7 @@ function fairingTime(){
 }
 function moveShell(o,t){
  if(o.userData.crown){
- const dt=t-198
+ const dt=t-(o.userData.escape?fairingTime()-6:198)
  o.visible=dt<14
  if(dt>0)o.position.set(dt*.85,dt*(1+.68*dt),0)
  return
@@ -326,7 +326,7 @@ function moveShell(o,t){
  o.position.y-=dt*(isSaturn()?.33:.9)
 }
 function apolloMotion(t,age){
- const dock=index===10?520.7:749.8
+ const dock=index===31?682.3:index===10?520.7:749.8
  const extract=t-events[8][0]
  const turn=run(age,75,142)
  const approach=run(age,222,dock-222)
@@ -384,7 +384,11 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
  rig.carrier.position.copy(ship.position)
  rig.carrier.quaternion.copy(ship.quaternion)
  rig.carrier.scale.copy(ship.scale)
- craft.visible=!hidden&&!ended
+ // In the detailed stack the outer spacecraft and closed fairing already
+ // include the visible exterior. Reveal deployment hardware at shell opening.
+ const enclosed=ship.userData.launcher&&!shuttle&&t<fairingTime()
+ if(enclosed)rig.carrier.visible=false
+ craft.visible=!hidden&&!ended&&!enclosed
  craft.position.copy(mounted)
  craft.quaternion.copy(frame)
  if(shuttle)craft.rotateY(.93*run(Math.min(age,0),index===16?-1849:-340,index===16?370:215))
@@ -399,9 +403,9 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
  craft.scale.setScalar(mix(unit*rig.scale,target,free))
  if(ap){
  const lm=rig.lm
- lm.visible=index===10?t<362393:t<itinerary.end-6500
- if(index===10){
- const extend=run(t,361880,260)
+ lm.visible=!enclosed&&t<(itinerary.undock??itinerary.end-6500)
+ if(itinerary.undock){
+ const extend=run(t,itinerary.undock-513,260)
  for(const {i,leg,foot,fold} of rig.legs){
  leg.position.copy(fold).lerp(lander.children[i].position,extend)
  leg.quaternion.identity().slerp(lander.children[i].quaternion,extend)
@@ -419,7 +423,7 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
 function sequenceText(t,age,shot){
  if(live||stageMix>.1)return ''
  if(shot.eva>.6)return t<5691?tr('Шлюз «Волга»','Volga airlock'):t<6280?tr('Алексей Леонов · «Беркут»','Alexei Leonov · Berkut'):tr('Возвращение в шлюз','Return to airlock')
- if(shot.undock>.55)return t<362393?tr('Подготовка к расстыковке','Preparing to undock'):tr('Отделение «Орла»','Eagle undocking')
+ if(shot.undock>.55)return t<itinerary.undock?tr('Подготовка к расстыковке','Preparing to undock'):index===31?tr('Отделение Falcon','Falcon undocking'):tr('Отделение «Орла»','Eagle undocking')
  if(index===12){
  const left=events.at(-1)[0]-t
  if(left<2140&&left>1800)return tr('Отделение спускаемого аппарата','Descent capsule separation')
@@ -442,7 +446,7 @@ function sequenceText(t,age,shot){
  return age<0?tr('Подготовка к отделению','Preparing for release'):age<20?tr('Освобождение захвата','Arm releases telescope'):tr('Свободный полёт','Free flight')
  }
  if(isSaturn()){
- const dock=index===10?520.7:749.8
+ const dock=index===31?682.3:index===10?520.7:749.8
  if(age<0)return tr('Подготовка к разделению','Preparing for separation')
  if(age<75)return tr('Сброс панелей адаптера','Adapter panels jettisoned')
  if(age<222)return tr('Разворот корабля на 180°','CSM turnaround · 180°')

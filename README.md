@@ -1,6 +1,6 @@
 # Space Launches
 
-Explore 31 space launches from 1957 to 2023 on an interactive 3D globe. Follow Sputnik 1 through its first orbit, watch Apollo 11 leave Earth, or track the International Space Station.
+Explore 32 space launches from 1957 to 2023 on an interactive 3D globe. Follow Sputnik 1 through its first orbit, watch Apollo 11 leave Earth, or track the International Space Station.
 
 ## Run locally
 
@@ -11,6 +11,48 @@ python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
 Open [Space Launches](http://127.0.0.1:8080/) in a WebGL browser. Opening `index.html` directly can prevent the browser from loading textures. The project includes its dependencies and assets. No build step is required.
+
+## Launch vehicles in Blender
+
+Choose **Rocket 3D** on any mission card or **Rockets** in the 3D catalogue. Try [Saturn V](?mission=apollo-11&explore=lv-saturn-v), [Discovery](?mission=hubble&explore=lv-discovery) or [Atlas V 541](?mission=perseverance&explore=lv-atlas-mars). The detail button cycles through the engines, nose and full stack. Double-click to inspect a component.
+
+The 27 Blender models cover 32 launches. They use [photographs, drawings and family references](assets/launchers/Sources.md). The three Apollo flights share an exterior based on AS-506. Markings, joints, nozzles, surface finishes and some dimensions are approximate. Flight mode uses the original spacecraft and deployment rigs after separation.
+
+The [catalogue](assets/launchers/catalog.js) maps dates to models. Each compressed GLB uses a 100-unit Y-up frame with separate nodes for the animated components. In flight, simple geometry stands in during loading or on failure. Run `node scripts/check-launchers.cjs` to validate coverage, dimensions, staging components and previews.
+
+## Interactive 3D scenes
+
+In **Auto**, the flight camera cuts from the approach to a local 3D landing site. The same clock, log, pause button, zoom and slider work throughout. Choose **Lunar landing** or **Mars landing** on a mission card to start there. These links open paused at the start of the sequence.
+
+- [Apollo 11](?mission=apollo-11&phase=landing) follows Eagle through powered descent, touchdown, two astronauts descending the ladder, the flag ceremony and liftoff. The ascent stage returns to the orbital view. The crew explores on foot. Event times follow the [NASA flight timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm).
+- [Apollo 15](?mission=apollo-15&phase=landing) follows Falcon through landing at Hadley–Apennines. Watch the crew [lower and unfold the rover](?mission=apollo-15&phase=rover), board it, drive and [collect soil at Station 6](?mission=apollo-15&phase=samples). Follow [liftoff and docking with Endeavour](?mission=apollo-15&phase=liftoff), then [the flight home](?mission=apollo-15&phase=return) through reentry and Pacific splashdown. The three drives share a compressed route on procedural terrain. The scenes reuse the Apollo 16 rover, the Apollo 11 spacecraft models and the existing suits. Distances, gestures and folding mechanisms are illustrative.
+- [Luna 17](?mission=luna-17&phase=landing), [Chang’e 3](?mission=change-3&phase=landing) and [Chandrayaan 3](?mission=chandrayaan-3&phase=landing) deploy their rovers using ramps or a lift.
+- [Pathfinder](?mission=pathfinder&phase=landing) opens its petals after landing on airbags. [Curiosity](?mission=curiosity&phase=landing) and [Perseverance](?mission=perseverance&phase=landing) descend on bridles before the sky crane flies clear.
+
+The local scenes use a procedural lunar landscape, illustrative motion and approximate altitudes. Mars transfer times and robotic surface schedules are approximate. If a detailed model fails to load, a simplified scene plays in place. Run `node scripts/check-landings.cjs` to check the clock and log transitions.
+
+Open **3D** in the header for the optional model catalogue. Escape returns to the previous view. Drag to orbit, scroll or pinch to zoom, and double-click a part to focus. The three Apollo animations have playback and seeking. The Blender still is a separate comparison view.
+
+Direct links accept a view ID from [scenes.json](assets/exploration/scenes.json), for example [the Apollo 11 flag](?mission=apollo-11&explore=flag), [the Apollo 16 LRV](?explore=drive), [Jezero crater](?mission=perseverance&explore=perseverance) or [Eagle](?mission=apollo-11&explore=eagle). Apollo 16 is available in the viewer only. Opening a scene leaves the launch chronology intact.
+
+The spacecraft and surface catalogue contains 30 views of 27 Blender scenes. The viewer fetches compressed GLBs on demand and uses the existing Three.js r160 runtime. Meshes, materials, surface detail, lighting, orbital backgrounds and dust are adapted for real-time playback. The astronauts are generic figures. The flag scene uses a later lunar module variant. The reconstructions and panorama placement are illustrative. Run `node scripts/check-exploration.cjs` to verify the local assets.
+
+### Scene credits
+
+- Apollo lunar module geometry by [Michael D. Carbajal for NASA](https://science.nasa.gov/3d-resources/apollo-lunar-module/). Landing surfaces incorporate adapted [NASA terrain meshes](https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing). The LRV, suited figures and other custom meshes were modelled from reference imagery.
+- The first seven orbital spacecraft and six Mars mission scenes use adapted [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models). The scene catalogue lists the primary visual reference for each view.
+- The Blender stills use [NASA Goddard / Ernie Wright lunar maps](https://svs.gsfc.nasa.gov/4720/) and a rescaled [Solar System Scope Mars map](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Three.js](https://github.com/mrdoob/three.js/tree/r160/examples/jsm) GLTFLoader, toTrianglesDrawMode and OrbitControls use the global build. See [Three.js license](assets/LICENSE-three) and [meshoptimizer license](assets/exploration/LICENSE-meshoptimizer) for the bundled code and decoder.
+
+Mars horizon photographs are cropped, rescaled and wrapped around the landing sites.
+
+- [Perseverance](https://science.nasa.gov/resource/mastcam-zs-first-360-degree-panorama/) · NASA/JPL-Caltech/ASU/MSSS
+- [Curiosity](https://science.nasa.gov/photojournal/nasas-curiosity-looks-back-after-reaching-elevation-milestone/) · NASA/JPL-Caltech/MSSS
+- [Spirit](https://science.nasa.gov/photojournal/lookout-panorama-from-spirit/) · NASA/JPL/Cornell
+- [Opportunity](https://science.nasa.gov/photojournal/panorama-from-cape-verde/) · NASA/JPL-Caltech/Cornell
+- [InSight](https://science.nasa.gov/photojournal/insight-sol-14-panorama-2/) · NASA/JPL-Caltech
+- [Viking](https://science.nasa.gov/resource/first-color-image-from-viking-lander-1/) · NASA/Michael D. Carbajal, NASA/JPL-Caltech/University of Arizona
+- [Sojourner](https://science.nasa.gov/photojournal/twin-peaks-in-360-degree-panorama/) · NASA/JPL
 
 ## Deploy to GitHub Pages
 
@@ -62,7 +104,7 @@ Select **Apollo 11 → Launch → S-IVB restart**, then resume playback to watch
 
 With the local server running, open a paused scene at [first-stage separation](http://127.0.0.1:8080/?mission=apollo-11&phase=stage1), [second-stage separation](http://127.0.0.1:8080/?mission=apollo-11&phase=stage2) or [lunar landing](http://127.0.0.1:8080/?mission=apollo-11&phase=landing).
 
-Both Saturn V missions let you follow a detached stage and return to the spacecraft at the same mission time. At predicted impact, the camera returns automatically and playback continues. NASA's [Apollo 11](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm) and [Apollo 13](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm) timelines provide separation, ignition and predicted impact times. The descent arcs and reentry glow are illustrative. A glowing stage may survive reentry. Other rockets use simplified staging models by vehicle family.
+All three Saturn V missions let you follow a detached stage and return to the spacecraft at the same mission time. At predicted impact, the camera returns automatically and playback continues. NASA's [Apollo 11](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm), [Apollo 13](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm) and [Apollo 15](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_15i_Timeline.htm) timelines provide separation, ignition and predicted impact times. The descent arcs and reentry glow are illustrative. A glowing stage may survive reentry. Other rockets use simplified staging models by vehicle family.
 
 ## How the reconstruction works
 
@@ -85,6 +127,7 @@ For Sputnik 1, `trajectory.js` uses one set of points for ascent and the first o
 The Earth–Moon view shows the full geocentric route. The solar view shows Earth's annual orbit and the segment covered during the mission. A bright circle marks the future encounter near the Moon. Light markers highlight the Sun and Earth at a distance. The lunar close-up shows the nearby trajectory relative to the Moon’s centre.
 
 - The [Apollo 11 ascent table](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm), [NASA timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm) and [mission report](https://sma.nasa.gov/SignificantIncidents/assets/a11_missionreport.pdf) provide event times and reference states. The second S-IVB burn lasted 346.83 seconds. The translunar reference state is specified ten seconds after cutoff.
+- The [Apollo 15 timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_15i_Timeline.htm) and [translunar reference states](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_15f_Translunar_Phase.htm) anchor the flight. The [rover deployment account](https://www.nasa.gov/wp-content/uploads/static/history/SP-350/ch-14-8.html) describes the two tapes and hinged chassis. The [geology transcript, page 110](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a15/Apollo15VoiceTranscript-Geology.pdf#page=110) records the crew choosing sample bag 167 and scooping soil into it on EVA 2. The [mission summary](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_15a_Summary.htm) describes the loss of one of three main parachutes.
 - The [Apollo 13 timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm) and [mission report](https://sma.nasa.gov/SignificantIncidents/assets/apollo-13-mission-report.pdf) cover the flyby and return, including the PC+2 burn. Robotic missions draw on NASA’s [Beyond Earth](https://www.nasa.gov/wp-content/uploads/2018/09/beyond-earth-tagged.pdf) and ISRO’s [Chandrayaan-3 manoeuvre history](https://www.isro.gov.in/Chandrayaan3.html).
 - [JPL DE421 ephemerides](https://ipnpr.jpl.nasa.gov/progress_report/42-178/178C.pdf) provide Earth, Moon and Sun positions. Earth rotates from liftoff with a period of 86,164.0905 seconds. Earth and Moon radii are 6,371 and 1,737.4 km. Lighting, camera and spacecraft share one clock.
 

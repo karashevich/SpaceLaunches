@@ -17,7 +17,31 @@ function sunlightAt(basis,rotation,t,now){
 }
 function lunarPlan(add){
  const d=lunarData[index],a=index===10,b=index===11,c=index===26
- if(a||b){
+ if(index===31){
+  add(161.2,'Отделение S-IC','S-IC separation')
+  add(550.1,'Отделение S-II','S-II separation')
+  add(d.insertion,'Опорная орбита','Parking orbit','≈ 173 km')
+  add(d.insertion+5300,'Второй виток','Second revolution')
+  add(d.burn,'Повторный запуск S-IVB','S-IVB restart')
+  add(d.dep,'Курс на Луну','Translunar injection','≈ 10.85 km/s')
+  add(12147.2,'Отделение корабля','CSM separation')
+  add(15481.2,'Извлечение Falcon','Falcon extraction')
+  add(103222,'Коррекция курса','Midcourse correction')
+  add(264674.81,'Сближение с Луной','Lunar approach')
+  add(282706.7,'Торможение у Луны','Lunar braking')
+  add(283105.06,'Орбита Луны','Lunar capture')
+  add(297589.09,'Орбита снижения','Descent orbit')
+  add(362356.2,'Отделение Falcon','Falcon undocks')
+  add(376949.3,'Хэдли — Апеннины','Hadley–Apennines')
+  add(617843.2,'Взлёт с Луны','Lunar liftoff')
+  add(805725.84,'Разгон к Земле','Transearth injection')
+  add(815000,'Отлёт от Луны','Leaving the Moon')
+  add(d.end-44000,'Сближение с Землёй','Earth approach')
+  add(1061035.2,'Отделение командного модуля','Command module separation')
+  add(1061934.7,'Вход в атмосферу','Atmospheric entry','≈ 122 km')
+  add(1062454,'Основные парашюты','Main parachutes')
+  add(d.end,'Тихий океан','Pacific splashdown')
+ }else if(a||b){
  add(a?162.3:164.3,'Отделение S-IC','S-IC separation')
  add(a?549:593.5,'Отделение S-II','S-II separation')
  add(d.insertion,'Опорная орбита','Parking orbit',a?'191 km':'183 km')
@@ -133,7 +157,9 @@ function prepareLunar(){
  moonTrack.geometry.dispose()
  moonTrack.geometry=new T.BufferGeometry().setFromPoints(luna.points)
  const motion=t=>({height:(path.at(t).length()-1)*RE})
- itinerary={...d,inc:orbitData[index]?.[2]||51.6,transfer:true,motion,path,luna,sol,spin,departure,overview,solarView}
+ const crew=index===31?{undock:362356.2,land:376949.3,rise:617843.2,dock:624985.5}:
+  index===10?{undock:362393,land:369939.9,rise:447720.79,dock:461000}:{}
+ itinerary={...d,...crew,inc:orbitData[index]?.[2]||51.6,transfer:true,motion,path,luna,sol,spin,departure,overview,solarView}
 }
 function configureLine(line,plane,origin,size,t,alpha){
  line.visible=alpha>.001
@@ -191,12 +217,12 @@ function lunarFrame(t,dt){
  const system=lunarMode===1,solar=lunarMode===2
  const shot=shotAt(t)
  const auto=!solar&&!system
- const landingTime=index===10?369939.9:d.end
- const landing=index!==11&&nearMoon?smooth((t-landingTime+1950)/1650)*(1-smooth((t-447720.79)/1050)*(index===10?1:0)):0
+ const landingTime=d.land??d.end
+ const landing=index!==11&&nearMoon?smooth((t-landingTime+1950)/1650)*(d.rise?1-smooth((t-d.rise)/1050):1):0
  const capture=nearMoon?smooth((t-d.capture+12000)/10000)*(1-smooth((t-d.capture-680)/4200)):0
  const finalEarth=isSaturn()?smooth((t-d.end+3900)/2700):0
- const split=t-362393
- const undock=shot.undock=index===10&&auto?run(split,-780,365)*(1-run(split,245,600)):0
+ const split=t-d.undock
+ const undock=shot.undock=d.undock&&auto?run(split,-780,365)*(1-run(split,245,600)):0
  shot.ink*=1-undock
  const localShot=Math.max(capture,landing,finalEarth,undock)
  if(localShot)shot.releaseView=Math.max(shot.releaseView,localShot)
@@ -204,7 +230,7 @@ function lunarFrame(t,dt){
  const distant=Math.max(highEllipses,smooth((Math.min(p.length(),delta.length()*2.2)-1.2)/19))
  // At high narrative speeds show the whole system between close lunar passes.
  const event=Math.floor(cursor),gap=(events[event+1]?.[0]||t)-events[event][0]
- const lapse=!fixedRate&&gap>25000&&t>=d.capture&&t<=d.ret&&!(index===10&&event===16)
+ const lapse=!fixedRate&&gap>25000&&t>=d.capture&&t<=d.ret&&!(d.land&&t>=d.land&&t<=d.rise)
  const coast=lapse?smooth(Math.min(t-events[event][0],events[event+1][0]-t)/Math.min(17000,gap*.42)):0
  const wide=system?1:Math.max(distant,coast)*(1-shot.deploy)*(1-undock)
  const local=nearMoon&&!solar&&!system?1-wide:0
@@ -307,11 +333,13 @@ function lunarFrame(t,dt){
  dir.normalize().applyQuaternion(plane)
  if(t<65)dir.lerp(normal,1-smooth((t-15)/50)).normalize()
  const length=rocketLength(shot,span,Math.min(fromGlobe.r*.55,h*(mobile?.136:.20)),intro,focus)
- const onLander=index!==11&&(index===10?t>=362393&&t<461000:t>=d.end-6600)
+ const onLander=index!==11&&(d.undock?t>=d.undock&&t<d.dock:t>=d.end-6600)
  const body=nearMoon?moon:globe
  drawVehicle({t,dir,pos,length,focus,base,area,H,normal,shot,body,landed:finalEarth>0})
+ if(index===31)craft.children.forEach((part,i)=>part.visible=t<1061035.2||i===1)
  lander.visible=onLander
  if(onLander){
+ lander.children.forEach((part,i)=>part.visible=!d.rise||t<d.rise||i>=1&&i<=4)
  craft.visible=false
  lander.scale.setScalar(mix(mix(8,span*.09,Math.max(capture,landing)),span*.15,focus)*Math.sqrt(viewZoom))
  lander.position.copy(pos)
@@ -322,6 +350,15 @@ function lunarFrame(t,dt){
  }
  const small=onLander?lander.scale.x:craft.scale.x
  drawSpent(t,plane,origin,radius,span)
+ if(index===31&&auto&&t>=1061934.7&&alt<100&&alt>15){
+  const heat=smooth((100-alt)/35)*smooth((alt-15)/25)
+  const size=craft.scale.x
+  const axis=up.clone().applyQuaternion(craft.quaternion)
+  streak.quaternion.copy(craft.quaternion)
+  streak.position.copy(craft.position).addScaledVector(axis,size*(.34+.87*heat))
+  streak.scale.set(size*.88*heat,size*1.74*heat,size*.88*heat)
+  streak.visible=craft.visible
+ }
  if(solar||system){sequenceGroup.visible=false;$('#sequence').hidden=true;ship.visible=plume.visible=craft.visible=lander.visible=false}
  star.visible=solar
  star.position.copy(at(s));star.scale.setScalar(radius)
@@ -375,7 +412,7 @@ function lunarNotes(){
  }
  const lo=Math.min(0,...points.map(p=>p[1]-12)),hi=Math.max(138,...points.map(p=>p[1]+12))
  const path=points.map(p=>p.map(x=>x.toFixed(2)).join(',')).join(' ')
- const url=index===10?'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm':index===11?'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm':index===26?'https://www.isro.gov.in/Chandrayaan3.html':'https://www.nasa.gov/wp-content/uploads/2018/09/beyond-earth-tagged.pdf'
+ const url=index===31?'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_15i_Timeline.htm':index===10?'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm':index===11?'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm':index===26?'https://www.isro.gov.in/Chandrayaan3.html':'https://www.nasa.gov/wp-content/uploads/2018/09/beyond-earth-tagged.pdf'
  return `<svg class="route" viewBox="0 ${lo} 440 ${hi-lo}"><polyline points="${path}" fill="none" stroke="#ff9056" stroke-width="1.5"/><circle cx="44" cy="86" r="${scale}" fill="#b5c5d5" stroke="none"/><circle cx="390" cy="86" r="${RM*scale}" fill="white"/><text x="44" y="115" text-anchor="middle">${tr('Земля','Earth')}</text><text x="390" y="115" text-anchor="middle">${tr('Луна','Moon')}</text></svg><small>${tr('Проекция перелёта до встречи с Луной. Между центрами тел в этот момент','Outbound trajectory projected at lunar encounter. Centre-to-centre distance')} ${Math.round(m.length()*RE).toLocaleString(en?'en-US':'ru-RU')}${tr(' км',' km')}.</small>
  <p>${tr('Земля, Луна и Солнце показаны по эфемеридам JPL DE421. Перелёт рассчитан с учётом притяжения трёх тел. Выведение, манёвры и движение вблизи поверхности реконструированы приближённо. В режиме «Сюжет» время ускоряется между событиями.','Earth, Moon and Sun positions use JPL DE421. The transfer includes the gravity of all three bodies. Launch, manoeuvres and surface operations are approximate reconstructions. Story mode compresses time between events.')}</p><a href="${url}" target="_blank" rel="noopener">${tr('Данные миссии','Mission data')} · ${index===26?'ISRO':'NASA'}</a>`
 }

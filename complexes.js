@@ -212,7 +212,7 @@ function buildRecovery(barge,booster){
   for(const s of [-1,1])beam(0xffffff,s*2,.07,-3,-s*2,.07,3,.32)
  })
  booster.add(ship.children[0].clone())
- structure(booster,(part,beam)=>{
+ if(!ship.userData?.launcher)structure(booster,(part,beam)=>{
   for(let i=0;i<8;i++){
    const a=i*TAU/8
    part('tank',0x222526,1.7*Math.cos(a),.25,1.7*Math.sin(a),.57,1.2,.57)
@@ -240,6 +240,7 @@ function buildRecovery(barge,booster){
 // Last metres of atmospheric recovery. The pilot and descent module of
 // Vostok came down separately. Follow the pilot after ejection.
 const recoverySites={
+ 31:['sea','Тихий океан · «Аполлон-15»','Pacific Ocean · Apollo 15'],
  2:['steppe','Степь · район Орска','Steppe near Orsk'],
  3:['sea','Атлантический океан','Atlantic Ocean'],
  5:['steppe','Под Энгельсом · Юрий Гагарин','Near Engels · Yuri Gagarin'],
@@ -276,6 +277,15 @@ function buildDescent(id,groundGroup,cargo,chute){
     beam(suit,.22*s,1.38,0,.44*s,1.72,.1,.14)
     part('beam',black,.15*s,.08,.23,.2,.16,.34)
    }
+  }else if(id===31){
+   part('cone',0x878888,0,1.9,0,1.95,3.8,1.95)
+   part('tank',0x3f3936,0,.19,0,1.96,.28,1.96)
+   part('tank',0xc8cacb,0,2.7,0,.66,.48,.66)
+   part('tank',black,0,2.98,0,.57,.13,.57)
+   for(let i=0;i<5;i++){
+    const a=TAU*i/5
+    part('dome',0x172636,Math.sin(a),1.81,Math.cos(a),.21,.22,.21)
+   }
   }else if(zone==='sea'||id===19){
    part('cone',black,0,1.67,0,1.14,3.3,1.14)
    part('tank',black,0,.46,0,.95,.8,.95)
@@ -287,8 +297,39 @@ function buildDescent(id,groundGroup,cargo,chute){
    part('tank',black,0,r*1.72,0,r*.61,r*.21,r*.61)
   }
  })
+ if(id===31){
+  for(let i=0;i<3;i++){
+   const rig=new T.Group()
+   buildApolloCanopy(rig);chute.add(rig)
+  }
+  return
+ }
  buildCanopy(chute)
  chute.userData.attach=pilot?1.43:id===8?.6:id===2?1:2.25
+}
+// A single curved fabric panel, repeated around a vented crown. Shared
+// geometry is retained with the other pad shapes between mission changes.
+function buildApolloCanopy(parent){
+ const count=32
+ if(!padShapes.gore){
+  const fabric=new T.PlaneGeometry(1,1,6,16),p=fabric.attributes.position
+  for(let i=0;i<p.count;i++){
+   const angle=p.getX(i)*TAU/count,e=(.5+p.getY(i))*1.485
+   const billow=Math.cos(p.getX(i)*Math.PI)
+   const r=(4+.12*billow)*Math.cos(e)
+   p.setXYZ(i,r*Math.sin(angle),9+2.6*Math.sin(e)+.086*billow,r*Math.cos(angle))
+  }
+  fabric.computeVertexNormals()
+  padShapes.gore=fabric
+ }
+ structure(parent,(part,beam)=>{
+  for(let i=0;i<count;i++){
+   const a=i*TAU/count,q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),a)
+   part('gore',i%8<4?0xf9f4e3:0xeb4818,0,0,0,1,1,1,q)
+   const x=Math.sin(a-TAU/(2*count)),z=Math.cos(a-TAU/(2*count))
+   beam(0xfaf2d4,x*.08,0,z*.08,x*4,9,z*4,.014)
+  }
+ })
 }
 function buildCanopy(chute){
  structure(chute,(part,beam)=>{

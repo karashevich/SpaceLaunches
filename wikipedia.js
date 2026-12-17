@@ -1,5 +1,10 @@
 // Article titles, local photo, source width, face centre and frame size.
 const portraits={
+ 31:[
+  ['Скотт,_Дэвид_Рэндольф','David_Scott','apollo15',1280,287,295,202],
+  ['Уорден,_Альфред_Меррилл','Alfred_Worden','apollo15',1280,606,501,198],
+  ['Ирвин,_Джеймс_Бенсон','James_Irwin','apollo15',1280,889,347,197]
+ ],
  2:[
   ['Белка_и_Стрелка','Belka_and_Strelka','dogs',331,75,382,62],
   ['Белка_и_Стрелка','Belka_and_Strelka','dogs',331,163,411,51]

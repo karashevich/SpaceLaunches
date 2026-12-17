@@ -5,7 +5,7 @@ const path = require('node:path')
 const T = require('../assets/three.js')
 const clamp = x => Math.min(1, Math.max(0, x))
 const api = vm.createContext({
- T, V:T.Vector3, day:86400, clamp, smooth:x=>clamp(x)**2*(3-2*clamp(x)),
+ itinerary:{}, T, V:T.Vector3, day:86400, clamp, smooth:x=>clamp(x)**2*(3-2*clamp(x)),
  suborbital:()=>false, venusFlight:()=>false, isSaturn:()=>false, isMoon:()=>false
 })
 for(const file of ['assets/solar/vectors.js','assets/solar/encounters.js','voyager.js','playback.js']){

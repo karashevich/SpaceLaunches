@@ -14,6 +14,10 @@ function select(i,first=false){
  index=i;stopFlight();orient(first);plan();prepareRoute();modal.close();renderInfo(first) }
 function renderInfo(first){const i=index
  updateJourney(missions[i][0])
+ exploration.update()
+ $('#rocket3d').hidden=!launchers.current()
+ $('#rocket3d').textContent=tr('Ракета 3D','Rocket 3D')
+ $('#rocket3d').onclick=()=>exploration.open(launchers.current().id)
  const m=missions[i],site=missionSite(i),r=rockets[m[3]]
  buildRocket(r[3])
  $('#date').textContent=date(m);$('h1').textContent=m[1];$('h1').style.fontSize=m[1].length>9?'clamp(34px,4.35vw,84px)':''
@@ -102,7 +106,7 @@ function catalog(onlyStations){
  $('.liveLinks').onclick=e=>{if(e.target.dataset.live){select(+e.target.dataset.live,true);watch()}}
  }
  let search=$('section input')
- search.oninput=()=>{$('#rows').innerHTML=ordered().map((m,j)=>{const i=chronology[j];if(onlyStations&&i<27)return '';
+ search.oninput=()=>{$('#rows').innerHTML=ordered().map((m,j)=>{const i=chronology[j];if(onlyStations&&!isStation(i))return '';
  let site=missionSite(i)[0];return [...m,site,rockets[m[3]][0]].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())?`<button class="row" data-id="${i}"><span>${m[0].slice(0,4)}</span>${m[1]}<small>${site}</small></button>`:''}).join('')||tr('<p>Миссий не найдено</p>','<p>No results</p>')}
  search.oninput();$('#rows').onclick=track.onclick;search.focus()
 }
@@ -169,13 +173,13 @@ function zoomRail(by){
 }
 $('#less').onclick=()=>zoomRail(-1);$('#extra').onclick=()=>zoomRail(1)
 const linkParams=new URLSearchParams(location.search)
-const missionIds=new Map([['sputnik',0],['venera-7',12],['hubble',16],['webb',25],['voyager-1',15],['zarya',28],['starlink',23],['apollo-11',10],['apollo-13',11],['voskhod-2',9],['luna-17',13],['change-3',21],['chandrayaan-3',26]])
+const missionIds=new Map([['sputnik',0],['venera-7',12],['hubble',16],['webb',25],['voyager-1',15],['zarya',28],['starlink',23],['apollo-11',10],['apollo-13',11],['apollo-15',31],['voskhod-2',9],['luna-17',13],['pathfinder',17],['curiosity',20],['perseverance',24],['change-3',21],['chandrayaan-3',26]])
 language();select(missionIds.get(linkParams.get('mission'))??0,true);zoomRail(0)
 const phaseLink=linkParams.get('phase')
 if(['release','panels','stage1','stage2'].includes(phaseLink)||
- isMoon()&&['tli','landing'].includes(phaseLink)||
+ isMoon()&&phaseLink==='tli'||events.landing&&phaseLink==='landing'||
  index===9&&phaseLink==='eva'||index===11&&phaseLink==='fault'||
- index===10&&phaseLink==='undock'||index===12&&phaseLink==='descent'){
+ (index===10||index===31)&&phaseLink==='undock'||index===31&&['rover','samples','liftoff','return'].includes(phaseLink)||index===12&&phaseLink==='descent'){
  preview()
  begin(false)
  const release=events[releaseStep()][0]
@@ -183,16 +187,18 @@ if(['release','panels','stage1','stage2'].includes(phaseLink)||
  release:release-(index===16?1930:index===29?340:index===0?22:12),
  panels:release+(index===16?-1470:index===25?65:9),
  stage1:events[1][0]-6,stage2:events[2][0]-6,
- eva:5780,fault:201293.555,undock:362353,descent:events.at(-1)[0]-2140,
- tli:itinerary.burn,landing:(index===10?369939.9:itinerary.end)-900
+ eva:5780,fault:201293.555,undock:(itinerary.undock||362393)-40,descent:events.at(-1)[0]-2140,
+ tli:itinerary.burn
  }
- seek(cursorAt(startOfShot[phaseLink]))
+ const chapter={landing:0,rover:4,samples:11,liftoff:17,return:21}[phaseLink]
+ seek(chapter===undefined?cursorAt(startOfShot[phaseLink]):events.landing.first+chapter)
 }
 for(const background of [globe,glow,moon,venus,star,pathLine,routeLine,annualTrack,moonTrack,localTrack,solarTrack]){
  background.traverse(object=>object.layers.set(1))
 }
 world.children.filter(object=>object.isLight).forEach(light=>light.layers.enable(1))
 requestAnimationFrame(frame)
+if(linkParams.has('explore'))exploration.open(linkParams.get('explore'))
 new ResizeObserver(()=>zoomRail(0)).observe(rail)
 
 // Warm the browser cache once for each shared crew photograph.

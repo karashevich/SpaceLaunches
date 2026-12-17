@@ -1,4 +1,5 @@
 const crews={
+ 31:['Дэвид Скотт, Альфред Уорден, Джеймс Ирвин','David Scott, Alfred Worden, James Irwin'],
  5:['Юрий Гагарин','Yuri Gagarin'],
  6:['Алан Шепард','Alan Shepard'],
  7:['Валентина Терешкова','Valentina Tereshkova'],
@@ -29,7 +30,7 @@ function vehicleIcon(i){
  lunar:'<path d="M8 10V6l4-3 4 3v4M5 10h14v5H5zM7 15l-4 6m14-6 4 6M1 21h5m12 0h5M12 15v4"/>',
  orb:'<circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-38 12 12)"/>'
  }
- const type=i>=27?'station':i===0?'ball':[10,11,21,26].includes(i)?'lunar':[13,17,20,24].includes(i)?'rover':[14,15,4,12,18,22].includes(i)?'probe':[16,23,25].includes(i)?'telescope':crews[i]||i<10?'capsule':'orb'
+ const type=isStation(i)?'station':i===0?'ball':[10,11,21,26,31].includes(i)?'lunar':[13,17,20,24].includes(i)?'rover':[14,15,4,12,18,22].includes(i)?'probe':[16,23,25].includes(i)?'telescope':crews[i]||i<10?'capsule':'orb'
  return '<svg class="vehicle" aria-hidden="true" viewBox="0 0 24 24">'+drawings[type]+'</svg>'
 }
 let music,analyser,frequencies
