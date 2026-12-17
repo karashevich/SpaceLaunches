@@ -173,7 +173,12 @@ function panel(){
  }
  if(!live&&(isMoon()||itinerary.recurring))setupRate()
  if(isMoon())setupViews()
- $('#focus').onclick=()=>{lunarMode=0;following=false;closeup=!closeup;viewZoom=1}
+ $('#focus').onclick=()=>{
+ if(voyagerActive()&&earthRail&&!earthRail.parentNode.hidden){
+  earthRail.value=+earthRail.value>.5?0:1
+  return
+ }
+ lunarMode=0;following=false;closeup=!closeup;viewZoom=1}
  $('#hardware').onclick=()=>{paused=true;syncAudio();details(true)}
  $('#info').onclick=()=>{paused=true;syncAudio();details()}
 }
@@ -181,9 +186,9 @@ function syncAudio(){
  if(updateRadio)return updateRadio(missionSeconds(cursor))
  if(voice){if(paused||cursor>3)voice.pause();else voice.play().catch(()=>{})}}
 function seek(n){if(n<3&&index===0)closeup=false;stationTime=0;approach=1;paused=true;cursor=n;voice?.pause()}
-function resetView(){resetStages();lunarMode=0;following=false;followMix=0;yaw=0;pitch=0;modelYaw=.18;modelPitch=0;viewZoom=1;closeup=false}
+function resetView(){resetEarthRail();resetStages();lunarMode=0;following=false;followMix=0;yaw=0;pitch=0;modelYaw=.18;modelPitch=0;viewZoom=1;closeup=false}
 function turnFlight(a,b){if(closeup||following){modelYaw+=a;modelPitch+=b}else{yaw+=a;pitch+=b}}
-function zoomFlight(by){viewZoom=Math.max(.45,Math.min(4,viewZoom*by))}
+function zoomFlight(by){if(railZoom(by))return;viewZoom=Math.max(.45,Math.min(4,viewZoom*by))}
 const flightObjects=new T.Group()
 world.add(flightObjects,new T.AmbientLight(0xb2bed4,.52))
 const sun=new T.DirectionalLight(0xfff8ec,2.4);sun.position.set(-5,5,4);world.add(sun)
@@ -329,7 +334,7 @@ function fly(dt){
  }
  $('#focus').disabled=cursor===end&&index<2;$('#focus').textContent=closeup?tr('Общий вид','Overview'):tr('Приблизить','Close-up')
  streak.visible=false
- if(voyagerActive())return showVoyager(t)
+ if(voyagerActive())return showVoyager(t,dt)
  hideVoyager()
  if(isMoon())return lunarFrame(t,dt)
  const sub=suborbital()

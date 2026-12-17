@@ -47,7 +47,7 @@ function buildStory(){
  key(u,gap-left)
  }else if((index===14||index===15)&&i>=5){
  // Resolve hours around a flyby before accelerating to months or years.
- const flyby=k=>k>=7&&k<events.length-2
+ const flyby=k=>k>=7&&k<events.length-3
  if(flyby(i)||i===5){
   key(.10,10800);key(.21,86400);key(.30,4*86400);key(.42,20*86400)
  }

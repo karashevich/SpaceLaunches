@@ -385,3 +385,8 @@ body:not(.flying) #comms{display:none}
 #journey b,#journey a{color:coral}
 #journey small{color:#afbed1;font-size:12px}
 #journey button:hover{border-color:coral}
+
+#earthRail{position:absolute;z-index:5;transform:translateX(-50%);width:min(330px,83vw);padding:5px 10px;gap:12px;align-items:center;background:#090f1be0;border:1px solid #53637580;border-radius:20px}
+#earthRail:not([hidden]){display:flex}
+#earthRail button{font-size:12px;color:#ffab7b}
+#earthRail input{width:0;min-width:0;flex:1;accent-color:coral;cursor:ew-resize}

@@ -17,12 +17,12 @@ for(const n of [1,2]){
  api.events=[0,140,360,540,3300].map(t=>[t])
  api.voyagerPlan((...e)=>api.events.push(e),n)
  const end=api.events.length-1
- assert.equal(end,n===1?10:12)
+ assert.equal(end,n===1?11:13)
  api.buildStory()
  for(let i=5;i<=end;i++){
   const t=api.missionSeconds(i),date=start+t/86400
   assert.equal(t,api.events[i][0])
-  if(i>=7 && i<=end-2){
+  if(i>=7 && i<=end-3){
    const miss=api.voyagerPosition(n,date).distanceTo(api.solarPosition(i-2,date))
    const expected=n===1?[348487,184082]:[721375,160788,107154,29599]
    assert(Math.abs(miss*149597870.7-expected[i-7])<30,'Check encounter distance for '+api.events[i][2])
@@ -35,6 +35,9 @@ for(const n of [1,2]){
   assert(t<api.missionSeconds((k+1)/100))
   assert(Math.abs(api.cursorAt(t)-k/100)<1e-5)
  }
+ const kuiper=start+api.missionSeconds(end-2)/86400
+ assert(Math.abs(api.voyagerPosition(n,kuiper).length()-50)<1e-5)
+ assert.match(api.events[end-2][2],/Kuiper/)
  const now=start+api.missionSeconds(end)/86400
  assert.equal(now,Date.UTC(2026,11,17)/86400000)
  const probe=api.voyagerPosition(n,now)

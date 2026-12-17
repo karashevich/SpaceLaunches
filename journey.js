@@ -25,6 +25,7 @@ const updateJourney=(()=>{
    (i===6?'05.03.1979':'09.07.1979')+tr(' · Юпитер меняет скорость и направление полёта к Сатурну.',' · Jupiter redirects and accelerates the probe toward Saturn.'),
    i===6?tr('12.11.1980 · После встречи с Титаном и Сатурном аппарат уходит над плоскостью планет.','12 Nov 1980 · The Titan and Saturn encounter sends the probe above the planetary plane.'):tr('26.08.1981 · Сатурн направляет аппарат к Урану.','26 Aug 1981 · Saturn sends the probe toward Uranus.'),
    ...i===7?[tr('24.01.1986 · Первый и пока единственный пролёт у Урана.','24 Jan 1986 · The only spacecraft flyby of Uranus to date.'),tr('25.08.1989 · После Нептуна и Тритона аппарат уходит под плоскость планет.','25 Aug 1989 · After Neptune and Triton the probe heads below the planetary plane.')]:[],
+   tr('50 а.е. от Солнца · За внешней границей основной части пояса Койпера.','50 AU from the Sun · Beyond the main Kuiper belt.'),
    (i===6?'2012':'2018')+tr(' · Пересечение гелиопаузы, границы солнечного ветра.',' · Crossing the heliopause, the boundary of the solar wind.'),tr('Межзвёздное пространство','Interstellar space')]
  }
  function surface(canvas,i){
