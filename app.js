@@ -134,7 +134,9 @@ function route(m){
  return `<svg class="route" viewBox="0 0 440 124"><circle cx="${earth?220:42}" cy="61" r="22" fill="#55606b" stroke="#adbcc8" ${sub?'opacity="0"':''}/>${sub?'<path d="M75 110 Q220 -6 365 110" fill="#55606b"/>':earth?'':'<circle cx="360" cy="61" r="21" fill="#8d7165"/>'}${!earth&&!sub?`<text x="42" y="106" text-anchor="middle">${tr('Земля</text>','Earth</text>')}<text x="360" y="119" text-anchor="middle">${index===25?'L2':dest}</text>`:''}<path d="${path}" stroke="#bbb" stroke-dasharray="4 5"/><circle r="5" fill="#ff713d" stroke="none"><animateMotion path="${path}" dur="6s" repeatCount="indefinite"/></circle></svg>`
 }
 const soundLabel=on=>on?tr('Звук вкл.','Sound on'):tr('Звук выкл.','Sound off')
+$('#version').onclick=showChangelog
 function language(){
+ updateVersion()
  translateData();timeline()
  document.title=tr('Space Launches — история космических запусков','Space Launches — spaceflight history')
  $('#swipeHint span').textContent=tr('Смахните для смены миссии','Swipe to switch missions')

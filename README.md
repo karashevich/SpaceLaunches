@@ -21,6 +21,10 @@ Open [Space Launches](http://127.0.0.1:8080/) in a WebGL browser. Opening `index
 
 The empty `.nojekyll` file tells GitHub Pages to serve the static files directly. Subsequent pushes to `main` update the site.
 
+## Releases
+
+Select the version under **Launch timeline** to read the changelog in the current language. To publish a release, prepend a dated entry with Russian and English notes to `releases.js`. The first entry sets the version displayed on the site. Use semantic versioning and tag the release commit with the matching `vMAJOR.MINOR.PATCH` tag. Push both the commit on `main` and the tag to GitHub.
+
 ## Explore the timeline
 
 - Select a launch on the timeline, use the arrow keys, or search **All missions**. Adjust event spacing with the timeline buttons or Ctrl/⌘ and the mouse wheel.

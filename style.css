@@ -343,3 +343,14 @@ body:not(.flying) #comms{display:none}
  #swipeHint svg{width:18px;height:18px;color:var(--a);stroke-linecap:round;stroke-linejoin:round}
  #swipeHint>*{pointer-events:none}
 }
+
+.timelineTitle{margin-right:auto;line-height:1.15}
+.timelineTitle b{display:block}
+#version{width:auto;height:24px;border:0;border-radius:4px;background:none;color:#b1b5bf;gap:6px;font:12px JetBrainsMono,monospace}
+#version:after{content:'';width:5px;height:5px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
+#version:is(:hover,:focus-visible),.release h3,.release li::marker{color:var(--a)}
+.release+.release{border-top:1px solid #ffffff24}
+.release h3{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font:16px JetBrainsMono,monospace}
+.release time{color:#b1b5bf;font:500 13px Manrope,sans-serif}
+.release ul{padding-left:20px;color:#d9dce4}
+.release li+li{margin-top:10px}
