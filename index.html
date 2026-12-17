@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Orbita — spaceflight history</title><link rel="stylesheet" href="style.css">
+<body>
+<main>
+<canvas id="stars"></canvas><div id="scene"></div>
+<header><strong><svg viewBox="0 0 52 46"><circle cx="26" cy="23" r="16" stroke-width="3"/><ellipse cx="26" cy="23" rx="27" ry="7" transform="rotate(-34 26 23)" stroke-width="2"/><circle cx="44" cy="9" r="4" fill="coral" stroke="none"/></svg>ORBITA</strong>
+<button id="stations">Stations</button><button id="catalog"><i data-i="grid"></i>All missions</button><button id="language">RU</button><button id="sound" aria-label="Music"><canvas id="meter" width="44" height="24"></canvas><span>Sound off</span></button><button id="full" aria-label="Fullscreen"><i data-i="full"></i></button></header>
+<div id="credit" hidden><a target="_blank" href="https://www.scottbuckley.com.au/library/electric-dreams/">Electric Dreams · Scott Buckley</a> · <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
+<div id="callout" hidden></div><div id="destination" hidden></div>
+<article><div id="date"></div><h1></h1><p id="desc"></p><div id="facts"></div><div id="team"></div><div class="actions"><button id="launch"></button><button id="more">Mission <i data-i="arrow"></i></button></div><button id="watch"></button></article>
+<div id="pin"></div><button id="ship" aria-label="Rocket specifications"></button><aside id="spec"></aside>
+<div id="skyView" hidden><div id="views"></div><div id="scaleView"></div></div>
+<div id="earthTag" hidden></div><div id="solarTag" hidden></div><div id="meetingTag" hidden></div><div id="probeTag" hidden></div>
+<button id="stageView" hidden></button><div id="marker"></div><div id="hud"></div><div id="controls"></div>
+<div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view"><i data-i="target"></i></button></div>
+</main>
+<footer><div class="bar"><b>Launch timeline</b><button id="less">−</button><button id="extra">+</button><span id="counter"></span><button id="prev" aria-label="Previous"><i data-i="arrow"></i></button><button id="next" aria-label="Next"><i data-i="arrow"></i></button></div><div id="rail"><div id="track"></div></div></footer>
+<dialog><button id="close" aria-label="Close">×</button><section></section></dialog>
+<script src="assets/three.js"></script><script src="data.js"></script><script src="languages.js"></script><script src="scene.js"></script><script src="assets/satellite.min.js"></script><script src="flight.js"></script><script src="stations.js"></script><script src="instruments.js"></script><script src="trajectory.js"></script><script src="launchpad.js"></script><script src="playback.js"></script><script src="cinema.js"></script><script src="stages.js"></script><script src="celestial.js"></script><script src="assets/lunar-10.js"></script><script src="assets/lunar-11.js"></script><script src="assets/lunar-13.js"></script><script src="assets/lunar-21.js"></script><script src="assets/lunar-26.js"></script><script src="app.js"></script></body></html>

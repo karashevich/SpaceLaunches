@@ -1,0 +1,108 @@
+# Orbita
+
+Explore 31 space launches from 1957 to 2023 on an interactive 3D globe. Follow Sputnik 1 through its first orbit, watch Apollo 11 leave Earth, or track the International Space Station.
+
+## Run locally
+
+From the project directory, start a static server.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Open [Orbita](http://127.0.0.1:8080/) in a WebGL browser. Opening `index.html` directly can prevent the browser from loading textures. The project includes its dependencies and assets. No build step is required.
+
+## Deploy to GitHub Pages
+
+1. Open [Settings → Pages](https://github.com/karashevich/SpaceLaunches/settings/pages).
+2. Under **Build and deployment**, choose **Deploy from a branch**.
+3. Select **main** and **/ (root)**, then click **Save**.
+4. Once deployment finishes, open [Orbita on GitHub Pages](https://karashevich.github.io/SpaceLaunches/).
+
+The empty `.nojekyll` file tells GitHub Pages to serve the static files directly. Subsequent pushes to `main` update the site.
+
+## Explore the timeline
+
+- Select a launch on the timeline, use the arrow keys, or search **All missions**. Adjust event spacing with the timeline buttons or Ctrl/⌘ and the mouse wheel.
+- Drag Earth to rotate it. Zoom with the wheel or the zoom buttons. The crosshair returns to the launch site.
+- Hover over a rocket or select it to inspect its specifications. Open **Mission** for the history and archival material.
+- Select **Launch** to start playback and hear archival radio clips where available. Music has a separate switch. The pixel meter uses Web Audio frequency analysis.
+- English is the default. Use **RU** or **EN** to switch languages without leaving the scene.
+
+## Flight playback
+
+Select a flight log entry or drag the slider to pause at a particular event. **Story** speeds up long transfers smoothly and keeps a steady pace through stage and spacecraft separation. The log shows mission time.
+
+For Earth orbit and lunar missions, choose a constant rate from 1× to 86,400×. At 1×, one second of playback equals one second of flight. Other launches offer 0.5×, 1×, 2× and 4×.
+
+**Follow** keeps the spacecraft in view with the camera aligned to the local vertical. If selected early, tracking begins at separation. Drag in **Close-up** to rotate the spacecraft or in **Overview** to rotate the scene. Rocket scale changes between launch pad, staging and orbital views.
+
+### Apollo 11 walkthrough
+
+Select **Apollo 11 → Launch → S-IVB restart**, then resume playback to watch the burn towards the Moon. The automatic camera follows liftoff, shows the parking orbit, pulls back during the transfer and zooms in for arrival.
+
+With the local server running, open a paused scene at [first-stage separation](http://127.0.0.1:8080/?mission=apollo-11&phase=stage1), [second-stage separation](http://127.0.0.1:8080/?mission=apollo-11&phase=stage2) or [lunar landing](http://127.0.0.1:8080/?mission=apollo-11&phase=landing).
+
+Both Saturn V missions let you follow a detached stage and return to the spacecraft at the same mission time. At predicted impact, the camera returns automatically and playback continues. NASA's [Apollo 11](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm) and [Apollo 13](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm) timelines provide separation, ignition and predicted impact times. The descent arcs and reentry glow are illustrative. A glowing stage may survive reentry. Other rockets use simplified staging models by vehicle family.
+
+## How the reconstruction works
+
+`data.js` stores launch regions, vehicle parameters and UTC events. `scene.js` builds the globe, wireframe rocket models and launch animation. `app.js` manages the catalogue and controls. `instruments.js` handles crews, badges and audio.
+
+Markers identify launch regions rather than individual pads. Spacecraft and launch towers are enlarged for visibility. Historical flights are reconstructions without live telemetry.
+
+### Earth orbit and Sputnik 1
+
+In Story mode, each point on the solid trail is anchored to the rotating Earth at the time of passage. The dotted line shows the path ahead. Earlier trails fade on repeated passes. Long intervals use representative orbits with matching Earth rotation.
+
+At constant playback rates, Earth rotation and spacecraft motion follow the selected time. After the first revolution, the display shows the current orbit in an inertial frame. Historical orbital elements remain fixed until the approximate decay phase.
+
+For Sputnik 1, `trajectory.js` uses one set of points for ascent and the first orbit. The clock accelerates after liftoff. Published altitudes vary slightly. The model uses an [initial orbit](https://ftp.russianspaceweb.com/sputnik_mission.html) of 228 × 947 km, an inclination of 65.1° and a period of 96.2 minutes. It solves Kepler’s equation for position along the ellipse. Orbital decay, intermediate altitudes, attitude and phase are illustrative. Sputnik 1 had no landing.
+
+`launchpad.js` models the pad in local coordinates measured in metres. The R-7 8K71PS is 29.17 m long according to [NASA’s vehicle data](https://www.nasa.gov/wp-content/uploads/static/history/SP-4408pt2.pdf#page=422). The tower and buildings are artistic reconstructions. The ascent path interpolates between key events. See also [NASA’s PS-1 reference](https://www.nasa.gov/wp-content/uploads/2023/04/sp-4405.pdf#page=124).
+
+### Lunar missions
+
+The Earth–Moon view shows the full geocentric route. The solar view shows Earth's annual orbit and the segment covered during the mission. A bright circle marks the future encounter near the Moon. Light markers highlight the Sun and Earth at a distance. The lunar close-up shows the nearby trajectory relative to the Moon’s centre.
+
+- The [Apollo 11 ascent table](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm), [NASA timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm) and [mission report](https://sma.nasa.gov/SignificantIncidents/assets/a11_missionreport.pdf) provide event times and reference states. The second S-IVB burn lasted 346.83 seconds. The translunar reference state is specified ten seconds after cutoff.
+- The [Apollo 13 timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm) and [mission report](https://sma.nasa.gov/SignificantIncidents/assets/apollo-13-mission-report.pdf) cover the flyby and return, including the PC+2 burn. Robotic missions draw on NASA’s [Beyond Earth](https://www.nasa.gov/wp-content/uploads/2018/09/beyond-earth-tagged.pdf) and ISRO’s [Chandrayaan-3 manoeuvre history](https://www.isro.gov.in/Chandrayaan3.html).
+- [JPL DE421 ephemerides](https://ipnpr.jpl.nasa.gov/progress_report/42-178/178C.pdf) provide Earth, Moon and Sun positions. Earth rotates from liftoff with a period of 86,164.0905 seconds. Earth and Moon radii are 6,371 and 1,737.4 km. Lighting, camera and spacecraft share one clock.
+
+`scripts/lunar.py` starts with a Lambert solution and numerically integrates the transfer under the gravity of three bodies. Two arcs match in position and velocity. Boundary conditions account for the combined effect of midcourse corrections.
+
+The ascent profile, some burn durations and directions, landing, liftoff and atmospheric entry are approximate. Some robotic mission events and orbital planes are estimates. The model omits lunar libration, eclipse shadows, planetary oblateness and some perturbations.
+
+### Venus and other destinations
+
+The Venus routes fit into one schematic view. Venera 1 passes Venus on a projected trajectory after contact is lost. Venera 7 reaches the surface. The camera zooms in for descent module separation, parachute deployment and hard landing. Transition times are illustrative. See [NASA’s Soviet planetary mission history](https://ntrs.nasa.gov/api/citations/19910073587/downloads/19910073587.pdf#page=72) and [lander survey](https://solarsystem.nasa.gov/system/downloadable_items/159_Technology_Reports_-EE-Report_FINAL_20072.pdf#page=51).
+
+Other interplanetary missions show departure from Earth on a hyperbola with an assumed excess speed of 3.2 km/s. Outside lunar missions, the Sun’s direction is estimated for the launch date. Missing launch times default to noon UTC.
+
+### Space stations
+
+**Stations** includes four historical launches and tracking views for the ISS and Tiangong. Mir’s history includes an animated reconstruction. Assembly is represented by switching from a single module to the assembled station. Docked vehicles and solar array orientations are illustrative. Orbital altitude is shown to scale relative to Earth.
+
+`stations.js` loads local orbital elements and requests updates from CelesTrak for the [ISS](https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE) and [Tiangong](https://celestrak.org/NORAD/elements/gp.php?CATNR=48274&FORMAT=TLE). [satellite.js](https://github.com/shashwatak/satellite-js) runs SGP4 using the system clock. The display shows the element epoch in UTC. If data are missing or more than seven days from the current time, a demonstration orbit appears without coordinates. Predicted positions can diverge from actual positions after manoeuvres.
+
+Historical references include [Mir](https://www.nasa.gov/history/35-years-ago-launch-of-mir-space-stations-first-module/), [ISS assembly](https://www.nasa.gov/international-space-station/international-space-station-assembly-elements/), [Unity](https://www.nasa.gov/international-space-station/unity-module/) and [Tiangong assembly](https://english.www.gov.cn/news/videos/202211/01/content_WS6360845fc6d0a757729e2038.html).
+
+## Development
+
+Run the orbit checks and test playback, seeking and speed transitions near early mission events with Node.js.
+
+```sh
+node scripts/check-orbits.cjs
+node scripts/check-playback.cjs
+```
+
+To regenerate the lunar tables, install NumPy, SciPy, Skyfield and skyfield-data, then run `python3 scripts/lunar.py` from the project root. The browser reads precomputed tables from `assets/` and needs no Python runtime.
+
+## Sources and credits
+
+- [Three.js r160 and Earth texture](https://github.com/mrdoob/three.js/tree/r160/examples/textures/planets), [Moon texture](https://github.com/mrdoob/three.js/tree/r160/examples/textures/planets), [clouds](https://github.com/turban/webgl-earth) and [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope).
+- [Yuri Gagarin’s “Let’s go!”](https://commons.wikimedia.org/wiki/File:Gagarin-Poyekhali.ogg) and [NASA Historical Sounds](https://www.nasa.gov/historical-sounds/).
+- NASA and ESA/Hubble images include [Pillars of Creation](https://esahubble.org/images/heic1501a/), [Orion](https://esahubble.org/images/heic0601a/) and [Hubble Ultra Deep Field](https://esahubble.org/images/heic0406a/). Each image page lists the full credits.
+- Mission history draws on [early human spaceflight](https://www.nasa.gov/history/60-years-ago-soviets-select-their-first-cosmonauts/), [Venera](https://nssdc.gsfc.nasa.gov/planetary/venera.html), [Voyager](https://science.nasa.gov/mission/voyager/), [OSIRIS-REx](https://science.nasa.gov/mission/osiris-rex/osiris-rex-faq/) and [Chandrayaan-3](https://www.isro.gov.in/ISRO_EN/Chandrayaan3_Details.html).
+- [Electric Dreams](https://www.scottbuckley.com.au/library/electric-dreams/) by Scott Buckley — [www.scottbuckley.com.au](https://www.scottbuckley.com.au/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The browser loops the original MP3 and adjusts its volume.
+- [Solar System Scope](https://www.solarsystemscope.com/textures/) provides Earth Day Map 8K, Venus Atmosphere 2K and Stars Milky Way 2K under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The browser applies colour correction and lighting and renders Earth in greyscale.
