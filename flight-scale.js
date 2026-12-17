@@ -1,5 +1,6 @@
 // Short bilingual labels for the flight ruler. Keep the full log entry on each button.
 const flightSymbols={
+ radio:'M2 6v4M5 3v10M8 1v14M11 4v8M14 6v4',
  up:'M8 14V2M3 7l5-5 5 5',
  split:'M8 14V9M8 9L2 3M2 7V3h4M8 9l6-6M10 3h4v4',
  down:'M8 2v12M3 9l5 5 5-5',
@@ -11,6 +12,12 @@ const flightSymbols={
  move:'M2 8h12M9 3l5 5-5 5'
 }
 const flightLabels=[
+ [/Cryogenic/,'radio','Баки','Stir'],[/Houston,/,'radio','Хьюстон','Houston'],
+ [/Haise/,'radio','Хлопок','Bang'],[/venting/,'radio','Утечка','Venting'],
+ [/lifeboat/,'radio','Убежище','Lifeboat'],[/Aquarius status/,'radio','Проверка','Status'],
+ [/Contact after flyby/,'radio','Связь','Contact'],[/confirmed/,'radio','Манёвр','Burn OK'],
+ [/Damage/,'radio','Осмотр','Damage'],[/Farewell/,'radio','Прощание','Farewell'],
+ [/Contact after reentry/,'radio','Приём','Signal'],
  [/failure/,'alert','Авария','Fault'],[/lost|silent/,'alert','Нет связи','LOS'],
  [/Burned/,'down','Сгорание','Burn-up'],[/Deorbit/,'down','Сход','Deorbit'],
  [/entry/,'down','Вход','Entry'],[/Descent/,'down','Снижение','Descent'],
@@ -50,6 +57,7 @@ function buildFlightScale(slider){
   const gap=entry.contentRect.width/(events.length-1)
   scale.classList.toggle('dense',gap<63)
   scale.classList.toggle('vertical',gap<24)
+  scale.classList.toggle('compact',gap<15)
  })
  resize.observe(scale)
  return resize

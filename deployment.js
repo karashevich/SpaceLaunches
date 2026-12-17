@@ -534,6 +534,7 @@ function buildVoskhod(){
  for(let i=0;i<=12;i++)ring(lock,.226,i*.078,i%6?metal:steel,i%6?.008:.019)
  for(const side of [-1,1])part(lock,new T.BoxGeometry(.025,.92,.026),clampMetal,side*.16,.47,.16)
  const hinge=new T.Group()
+ hinge.name="Volga hatch"
  lock.add(hinge)
  hinge.position.set(-.23,.95,0)
  part(hinge,new T.CylinderGeometry(.232,.232,.038,36),steel,.23)
@@ -572,7 +573,7 @@ function buildVoskhod(){
   lock.scale.y=.09+.91*extend
   lock.visible=t<6900
   lock.position.x=.39+4*run(t,6580,320)
-  hinge.rotation.z=-1.98*run(t,5293,280)*(1-run(t,6420,125))
+  hinge.rotation.z=2.36*run(t,5293,280)*(1-run(t,6420,125))
   const out=run(t,5620,290),back=run(t,6180,240)
   const drift=out*(1-back),phase=(t-5691)*.009
   suit.visible=t>5620&&t<6420

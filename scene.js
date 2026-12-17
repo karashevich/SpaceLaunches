@@ -160,13 +160,25 @@ const plume=new T.Mesh(new T.ConeGeometry(.035,.31,16),new T.ShaderMaterial({tra
 world.add(plume)
 
 
+// Draw the flight hardware against a fresh depth buffer. The rocket,
+// engines, exhaust and discarded stages still occlude one another normally.
+function renderFlight(){
+ camera.layers.set(1)
+ renderer.render(world,camera)
+ camera.layers.set(0)
+ renderer.autoClear=false
+ renderer.clearDepth()
+ renderer.render(world,camera)
+ renderer.autoClear=true
+}
+
 function frame(now){
  requestAnimationFrame(frame)
  let dt=Math.min(.1,(now-last)/1000);last=now
  if(start){
   fly(dt)
   // Once the local sky covers the canvas there is no need to draw the globe.
-  if(!usePad()||approach<.93)renderer.render(world,camera)
+  if(!usePad()||approach<.93)renderFlight()
   else renderer.clear()
   drawPad()
   return
@@ -176,7 +188,7 @@ function frame(now){
  else if(auto)drift+=dt*.18
  lon+=(targetLon+Math.sin(drift)*.115-lon)*(1-Math.exp(-7*dt));lat+=(targetLat-lat)*(1-Math.exp(-7*dt))
  preview()
- renderer.render(world,camera)
+ renderFlight()
  if(globeTurn&&globeTurn.elapsed>=globeTurn.duration){
   const resume=globeTurn.resume
   globeTurn=null

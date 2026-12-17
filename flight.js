@@ -1,6 +1,6 @@
 // Mission log, playback controls and geocentric renderer.
 const V=T.Vector3,TAU=Math.PI*2,day=86400,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
-let scaleObserver,voice,events,cursor,paused,speed=1,closeup=false,viewZoom,yaw,pitch,modelYaw,modelPitch,activeRow
+let updateRadio,scaleObserver,voice,events,cursor,paused,speed=1,closeup=false,viewZoom,yaw,pitch,modelYaw,modelPitch,activeRow
 let following=false,followMix=0
 let stationTime=0,approach=0,focusMix=0,live=false,liveOrigin,liveAngle=0,liveTime,fromGlobe
 const isMoon=()=>[10,11,13,21,26].includes(index),isSaturn=()=>[10,11].includes(index),suborbital=()=>[3,6,8].includes(index)
@@ -11,7 +11,14 @@ function plan(){
  const m=missions[index],site=missionSite(index)[0]
  events=[[0,site,site,'0 km']]
  const add=(...args)=>events.push(args)
- if(isMoon())return lunarPlan(add)
+ if(isMoon()){
+  lunarPlan(add)
+  if(index===11){
+   for(const [at,len,ru,en] of apolloCues)events.push([at,ru,en,'CAPCOM',len])
+   events.sort((a,b)=>a[0]-b[0])
+  }
+  return
+ }
  if(station()){
  const shuttle=index===29,china=index===30
  add(shuttle?123:china?175:125,shuttle?'Отделение ускорителей':china?'Отделение блоков':'Первая ступень',shuttle||china?'Booster separation':'First stage')
@@ -144,6 +151,7 @@ function panel(){
   }
   $('#leave').before(toggle)
  }
+ updateRadio=index===11?setupRadio():null
  $('#leave').onclick=stopFlight
  if(!live){
  logSize.observe($('#log'))
@@ -168,7 +176,9 @@ function panel(){
  $('#hardware').onclick=()=>{paused=true;syncAudio();details(true)}
  $('#info').onclick=()=>{paused=true;syncAudio();details()}
 }
-function syncAudio(){if(voice){if(paused||cursor>3)voice.pause();else voice.play().catch(()=>{})}}
+function syncAudio(){
+ if(updateRadio)return updateRadio(missionSeconds(cursor))
+ if(voice){if(paused||cursor>3)voice.pause();else voice.play().catch(()=>{})}}
 function seek(n){if(n<3&&index===0)closeup=false;stationTime=0;approach=1;paused=true;cursor=n;voice?.pause()}
 function resetView(){resetStages();lunarMode=0;following=false;followMix=0;yaw=0;pitch=0;modelYaw=.18;modelPitch=0;viewZoom=1;closeup=false}
 function turnFlight(a,b){if(closeup||following){modelYaw+=a;modelPitch+=b}else{yaw+=a;pitch+=b}}
@@ -248,7 +258,7 @@ function begin(current,skip=false){
  stationTime=0;approach=skip?1:0;focusMix=0
  orient(true);resetView();start=1;fixedRate=0;cursor=skip?5:0;paused=false;speed=1
  document.body.classList.add('flying');flightObjects.visible=true;payload();panel();setupPad();buildStages();prepareDeployment()
- const file=missions[index][8];voice=file?new Audio('assets/'+file+'.mp3'):null
+ const file=missions[index][8];voice=index===11?new Audio():file?new Audio('assets/'+file+'.mp3'):null
 }
 // In-plane coordinates in Earth radii. A local east/north basis fixes inclination at liftoff.
 const polar=(a,r)=>new V(Math.sin(a)*r,Math.cos(a)*r,0)
@@ -306,6 +316,7 @@ function fly(dt){
  Array.from(list.children).forEach((el,i)=>el.className=i===k?'now':i<k?'past':'')
  positionLog()
  }
+ updateRadio?.(t)
  if($('#toggleComms')?.getAttribute('aria-expanded')==='true')showComms(approach<1?-1:t)
  $('#clock').textContent=approach<1?'T− '+elapsedLabel(Math.ceil((1-approach)*2.6)):'T+ '+elapsedLabel(t)
  const slider=$('#seek')
@@ -462,9 +473,28 @@ const transmissions={
  11:{
   source:'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_13h_Timeline.htm',
   lines:[
-   [201320,'Суайгерт','Swigert','Хьюстон, у нас тут возникла проблема.','Okay, Houston, we’ve had a problem here.'],
+   [201178,'Хьюстон','Houston','Просит включить вентиляторы криогенных баков.','Requests a stir of the cryogenic tanks.'],
+   [201319,'Суайгерт','Swigert','Хьюстон, у нас тут возникла проблема.','Okay, Houston, we’ve had a problem here.'],
    [201328,'Хьюстон','Houston','Это Хьюстон. Повторите, пожалуйста.','This is Houston. Say again, please.'],
-   [201335,'Ловелл','Lovell','Хьюстон, у нас возникла проблема. На основной шине B упало напряжение.','Houston, we’ve had a problem. We’ve had a main B bus undervolt.']
+   [201335,'Ловелл','Lovell','Хьюстон, у нас возникла проблема. На основной шине B упало напряжение.','Houston, we’ve had a problem. We’ve had a main B bus undervolt.'],
+   [201342,'Хьюстон','Houston','Подтверждает падение напряжения.','Acknowledges the voltage drop.'],
+   [201370,'Хейз','Haise','Одновременно с сигналом тревоги раздался сильный хлопок.','Reports a loud bang when the alarm sounded.'],
+   [202144,'Хьюстон','Houston','По приборам бак кислорода № 2 пуст.','Oxygen tank 2 reads empty.'],
+   [202147,'Ловелл','Lovell','В иллюминатор видна утечка газа.','Reports gas escaping outside the hatch.'],
+   [202162,'Хьюстон','Houston','Подтверждает приём сообщения об утечке.','Acknowledges the venting report.'],
+   [206652,'Хьюстон','Houston','Предлагает использовать лунный модуль как убежище.','Suggests using the lunar module as a lifeboat.'],
+   [206660,'Суайгерт','Swigert','Экипаж пришёл к тому же решению.','The crew has the same idea.'],
+   [221404,'Хьюстон','Houston','Показания «Водолея» в норме.','Aquarius telemetry looks good.'],
+   [279343,'Хейз','Haise','Проверяет связь с Землёй после облёта Луны.','Checks reception after the lunar flyby.'],
+   [279353,'Хейз','Haise','Подтверждает уверенный приём.','Confirms clear reception.'],
+   [286387,'Хьюстон','Houston','Подтверждает успешный манёвр PC+2.','Confirms the PC+2 burn was successful.'],
+   [286398,'Ловелл','Lovell','Просит скорее отключить лишнее оборудование.','Asks to power down promptly.'],
+   [497086,'Ловелл','Lovell','На служебном модуле отсутствует целая боковая панель.','Reports an entire side panel missing from the service module.'],
+   [509403,'Ловелл','Lovell','Подтверждает отделение лунного модуля.','Confirms lunar module jettison.'],
+   [509405,'Хьюстон','Houston','Прощается с «Водолеем» и благодарит его.','Bids Aquarius farewell with thanks.'],
+   [513963,'Хьюстон','Houston','Вызывает «Одиссей» после радиомолчания.','Calls Odyssey after the blackout.'],
+   [513968,'Суайгерт','Swigert','Отвечает Хьюстону.','Answers Houston.'],
+   [513972,'Хьюстон','Houston','Связь с экипажем восстановлена.','Confirms contact with the crew.']
   ]
  }
 }

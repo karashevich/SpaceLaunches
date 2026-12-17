@@ -257,7 +257,7 @@ function preview(){
  ship.scale.setScalar(len*reveal/100)
  ship.quaternion.setFromUnitVectors(new V(0,1,0),normal)
  ship.position.copy(p)
- ship.visible=reveal>0&&normal.z>-.01;plume.visible=false
+ ship.visible=reveal>0;plume.visible=false
  const hit=$('#ship'),pin=$('#pin')
  Object.assign(pin.style,{display:ship.visible&&reveal>.5?'block':'none',left:p.x+'px',top:h-p.y+'px'})
  const x=p.x+normal.x*len*.5,y=h-p.y-normal.y*len*.5

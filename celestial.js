@@ -40,7 +40,7 @@ function lunarPlan(add){
  add(497000,'Отлёт от Луны','Leaving the Moon')
  }else{
  add(110449,'Коррекция курса','Midcourse correction')
- add(200734,'Авария кислородного бака','Oxygen tank failure')
+ add(201293.555,'Авария кислородного бака','Oxygen tank failure')
  add(221383,'Возврат на траекторию облёта','Free-return correction')
  add(270000,'Сближение с Луной','Lunar approach')
  add(d.capture,'Облёт Луны','Lunar flyby','≈ 254 km')

@@ -117,6 +117,7 @@ function details(rocket=false){
  const country=iCountry()||(en?['USSR','USA','USA','France','Japan','ESA / NASA / CSA','India','China','China'][m[2]]:['СССР','США','США','Франция','Япония','ЕКА / NASA / CSA','Индия','Китай','Китай'][m[2]])
  const hardware=`<h3>${tr('Ракета-носитель','Launch vehicle')}</h3><p>${country} · ${specs(r,vehicleLink(index,r[0]))}<br>${site[0]} · ≈ ${site[1]}° ${tr('с. ш.','N')} · ${Math.abs(site[2])}° ${en?(site[2]<0?'W':'E'):(site[2]<0?'з. д.':'в. д.')}</p>`
  show(`<div class="kicker">${date(m)}</div><h2>${m[1]}</h2>${crewLinks(index,true)}${rocket?hardware:''}<p>${m[4]}</p><h3>${m[5]}</h3>${route(m)}<p>${m[6]}</p>${m[8]?`<h3>${tr('Радиопереговоры','Radio archive')}</h3>${m[9]}<audio controls src="assets/${m[8]}.mp3"></audio><a href="${m[8]==='gagarin'?'https://commons.wikimedia.org/wiki/File:Gagarin-Poyekhali.ogg':'https://www.nasa.gov/historical-sounds/'}" target="_blank">${tr('Архив записи','Audio source')}</a>`:''}<h3>${tr('Как прошла миссия','Mission highlights')}</h3><p>${m[7]}</p><div id="gallery"></div>${rocket?'':hardware}<small>${isMoon()?tr('Модель аппарата увеличена. Время указано по UTC.','Spacecraft enlarged for visibility. Times in UTC.'):tr('Схема полёта и модель носителя условны. Время и расстояния показаны без масштаба. Даты запусков приведены по UTC.','Illustrative models and routes. Times and distances are compressed. Launch dates use UTC.')}</small><br><a href="https://science.nasa.gov/mission/" target="_blank">${tr('Каталог миссий NASA','NASA mission catalogue')}</a>`)
+ if(index===11)content.insertAdjacentHTML('beforeend',`<p>${tr('В сюжете звучат фрагменты переговоров. На скорости 1× доступна непрерывная запись канала CAPCOM через интернет.','Story plays selected calls. At 1× the full CAPCOM channel streams over the internet.')} <a href="https://apolloinrealtime.org/13/" target="_blank" rel="noopener">NASA · Apollo in Real Time</a></p>`)
  if(index===0)content.insertAdjacentHTML('beforeend',tr('<p>ПС-1 · масса 83,6 кг, диаметр 58 см. Четыре антенны передавали сигналы на частотах 20,005 и 40,002 МГц.</p>','<p>PS-1 · 83.6 kg, diameter 58 cm. Four antennas transmitted on 20.005 and 40.002 MHz.</p>'))
  content.insertAdjacentHTML('beforeend','<p><small>Earth, Venus, Milky Way · <a href="https://www.solarsystemscope.com/textures/" target="_blank">Solar System Scope</a> · <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · '+tr('цветокоррекция','colour grading')+'</small></p>')
  if(index===16)photo(0)
@@ -167,11 +168,12 @@ function zoomRail(by){
 }
 $('#less').onclick=()=>zoomRail(-1);$('#extra').onclick=()=>zoomRail(1)
 const linkParams=new URLSearchParams(location.search)
-const missionIds=new Map([['sputnik',0],['venera-7',12],['hubble',16],['webb',25],['voyager-1',15],['zarya',28],['starlink',23],['apollo-11',10],['apollo-13',11],['luna-17',13],['change-3',21],['chandrayaan-3',26]])
+const missionIds=new Map([['sputnik',0],['venera-7',12],['hubble',16],['webb',25],['voyager-1',15],['zarya',28],['starlink',23],['apollo-11',10],['apollo-13',11],['voskhod-2',9],['luna-17',13],['change-3',21],['chandrayaan-3',26]])
 language();select(missionIds.get(linkParams.get('mission'))??0,true);zoomRail(0)
 const phaseLink=linkParams.get('phase')
 if(['release','panels','stage1','stage2'].includes(phaseLink)||
  isMoon()&&['tli','landing'].includes(phaseLink)||
+ index===9&&phaseLink==='eva'||index===11&&phaseLink==='fault'||
  index===10&&phaseLink==='undock'||index===12&&phaseLink==='descent'){
  preview()
  begin(false)
@@ -180,11 +182,15 @@ if(['release','panels','stage1','stage2'].includes(phaseLink)||
  release:release-(index===16?1930:index===29?340:index===0?22:12),
  panels:release+(index===16?-1470:index===25?65:9),
  stage1:events[1][0]-6,stage2:events[2][0]-6,
- undock:362353,descent:events.at(-1)[0]-2140,
+ eva:5780,fault:201293.555,undock:362353,descent:events.at(-1)[0]-2140,
  tli:itinerary.burn,landing:(index===10?369939.9:itinerary.end)-900
  }
  seek(cursorAt(startOfShot[phaseLink]))
 }
+for(const background of [globe,glow,moon,venus,star,pathLine,routeLine,annualTrack,moonTrack,localTrack,solarTrack]){
+ background.traverse(object=>object.layers.set(1))
+}
+world.children.filter(object=>object.isLight).forEach(light=>light.layers.enable(1))
 requestAnimationFrame(frame)
 new ResizeObserver(()=>zoomRail(0)).observe(rail)
 

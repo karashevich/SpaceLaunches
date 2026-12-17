@@ -28,13 +28,17 @@ function buildStory(){
  let elapsed=0
  for(let i=0;i<events.length;i++){
  const a=events[i][0],b=events[i+1]?.[0]
- add(i,a,elapsed)
+ const radio=events[i][4]
+ add(i,a,elapsed,radio?1:undefined)
  if(b===undefined)break
- const gap=b-a,seconds=duration(i,gap)
+ const gap=b-a,seconds=radio?radio+5:duration(i,gap)
  const key=(u,s,rate)=>add(i+u,a+s,elapsed+seconds*u,rate)
  const fromStart=s=>key(s/(seconds*stagingRate),s,stagingRate)
  const beforeEnd=s=>key(1-s/(seconds*stagingRate),gap-s,stagingRate)
- if(!i){
+ if(radio){
+ // Play each archive excerpt at its recorded cadence, then compress the coast.
+ key(radio/seconds,radio,1)
+ }else if(!i){
  key(.31,4);key(.58,.21*gap);key(.78,.70*gap)
  beforeEnd(15)
  }else if((index===5||index===7)&&i===events.length-2){

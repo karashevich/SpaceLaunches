@@ -368,3 +368,7 @@ body:not(.flying) #comms{display:none}
  .flying #sequence{bottom:338px}
  .flying #scene:after{background:linear-gradient(0deg,#030406 25%,transparent 46%)}
 }
+#capcom svg{width:18px;height:18px}
+#flightScale.compact .flightTick:nth-of-type(even) span{display:none}
+#flightScale.compact .flightTick svg{width:9px;height:10px}
+#capcom[aria-pressed=true]{color:var(--a);border-color:currentColor}
