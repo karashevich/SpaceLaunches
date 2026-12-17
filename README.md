@@ -135,3 +135,9 @@ Launch Voyager 1 or 2 and select a planet on the flight ruler to jump to its enc
 - Planet and Sun maps in `assets/solar` by [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The Kuiper belt marker indicates a heliocentric distance of 50 AU, near the outer edge of the [main belt](https://science.nasa.gov/solar-system/kuiper-belt/facts/). Ice particles illustrate its distribution. At Jupiter, zoom in to follow Io. At the final waypoint the camera looks back from the probe. Drag the Voyager–Earth slider, scroll, or select either endpoint to move the camera along the line of sight. The spacecraft stays at its recorded position.
+
+### Voyager hardware
+
+Select **Probe · 3D** in either Voyager flight. Drag to rotate, use the wheel or ± to zoom, and select **Fit** for the full assembly. Press **Deploy** or scrub the slider to inspect the articulated booms. The overview keeps the compact flight symbol.
+
+The meshes and three texture maps in `assets/voyager` are adapted from the [NASA VTAD Voyager model](https://science.nasa.gov/resource/voyager-3d-model/). The original textured triangles have been repacked into indexed assemblies for the bus, science platform, RTGs, magnetometer and two antennas. Both probes use NASA's shared model. Dimensions follow the [NASA mission FAQ](https://science.nasa.gov/mission/voyager/frequently-asked-questions/). Deployment is an illustrative, time-compressed reconstruction. The [1977 mission press kit](https://ntrs.nasa.gov/citations/19770079866) describes the sequence. A [video explanation by Carol Meier](https://www.youtube.com/watch?v=WvKvqidwRVw) illustrates the mechanisms.

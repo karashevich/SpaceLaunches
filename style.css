@@ -390,3 +390,18 @@ body:not(.flying) #comms{display:none}
 #earthRail:not([hidden]){display:flex}
 #earthRail button{font-size:12px;color:#ffab7b}
 #earthRail input{width:0;min-width:0;flex:1;accent-color:coral;cursor:ew-resize}
+
+#probeStudio{width:min(980px,96vw);padding:16px;background:#0c111a}
+#probeStudio[open]{display:grid;gap:12px}
+#probeStudio canvas{width:100%;height:clamp(240px,55svh,650px);touch-action:none;cursor:grab;border-radius:12px}
+#probeStudio nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#probeStudio button{background:#283243;border-radius:9px;padding:7px 12px}
+#probeStudio input{flex:1;min-width:0;width:10%;padding:0;margin:0}
+#probeStudio a,#probeStudio output,#probeInspect{color:coral}
+#probeStudio small{color:#b6c4df}
+@media(max-width:540px){
+ #probeStudio{font-size:13px;padding:10px}
+ #probeStudio nav{gap:5px}
+ #probeStudio button{padding:7px}
+ #probeStudio canvas{height:45svh}
+}

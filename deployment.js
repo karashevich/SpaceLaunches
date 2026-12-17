@@ -115,6 +115,7 @@ function satelliteHardware(){
  }
  }else if(index===14||index===15){
  const a=new V(0,-.2,0)
+ attachVoyager()
  const cameraTip=boom(a,new V(1.55,-.56,0),new V(.16,-1,0),.025,metal,12,25)
  const cameraBox=part(craft,new T.BoxGeometry(.28,.25,.22),dark)
  const rtg=boom(a,new V(-1.54,-.54,0),new V(-.14,-1,0),.026,metal,6,26)
@@ -389,6 +390,10 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
  if(shuttle)craft.rotateY(.93*run(Math.min(age,0),index===16?-1849:-340,index===16?370:215))
  // Apollo turns deliberately to dock with the lunar module.
  if(ap)craft.rotateZ(Math.PI*ap.turn)
+ if(index===14||index===15){
+ const presentation=new T.Quaternion().setFromEuler(new T.Euler(.95,-.42,-.22))
+ craft.quaternion.slerp(presentation,free*shot.deploy)
+ }
  if(live||focus>0)craft.quaternion.slerp(inspect,live?1:focus*free)
  const target=mix(size,large*(index===0?1.14:shuttle?1:index===23?.65:.84),shot.deploy)
  craft.scale.setScalar(mix(unit*rig.scale,target,free))
@@ -451,7 +456,7 @@ function sequenceText(t,age,shot){
  if(age<1)return tr('Размыкание замков','Release latches opening')
  if(index===0&&age<11)return tr('Раскрытие четырёх антенн','Four antennas deploying')
  if(index===23&&age<40)return tr('Разделение спутников','Satellite stack dispersal')
- if([14,15].includes(index)&&age>=6&&age<66)return tr('Раскрытие штанг приборов','Instrument booms extending')
+ if([14,15].includes(index)&&age>=6&&age<73)return voyagerPhase(age)
  if([4,12,18,19,21,22,23,25,26,27,28,30].includes(index)){
  if(age<(index===25?69:9))return tr('Отход от ступени','Clearing the upper stage')
  if(age<(index===25?124:index===23?76:51))return tr('Развёртывание солнечных батарей','Solar arrays deploying')

@@ -46,3 +46,32 @@ for(const n of [1,2]){
  assert(n===1?probe.z>0:probe.z<0)
  console.log('Voyager',n,'passed')
 }
+
+// Exercise the actual packed mesh and hinge transforms without a WebGL context.
+async function checkHardware(){
+ const asset=file=>fs.readFileSync(path.join(__dirname,'..',file))
+ api.fetch=async file=>({ok:true,arrayBuffer:()=>Uint8Array.from(asset(file)).buffer})
+ api.renderer={capabilities:{getMaxAnisotropy:()=>1}}
+ api.loader={loadAsync:file=>{
+  assert.equal(asset(file).readUInt32BE(),0x89504e47)
+  return new T.Texture()
+ }}
+ api.run=(age,start,duration)=>api.smooth((age-start)/duration)
+ vm.runInContext(asset('voyager-hardware.js').toString(),api)
+ const parts=await api.loadVoyagerHardware()
+ assert.equal(parts.length,8)
+ const model=api.voyagerHardware(parts)
+ function state(age){
+  model.pose(age)
+  model.root.updateMatrixWorld(true)
+  return model.root.children.map(child=>child.matrixWorld.toArray())
+ }
+ const stowed=state(0),opening=state(9),extended=state(80)
+ assert.deepEqual(stowed[1],opening[1])
+ assert.notDeepEqual(stowed[2],opening[2])
+ assert.notDeepEqual(opening[3],extended[3])
+ assert.deepEqual(stowed,state(0))
+ assert.deepEqual(extended,state(80))
+ console.log('Voyager deployment passed')
+}
+checkHardware().catch(error=>{console.error(error);process.exitCode=1})

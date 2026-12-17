@@ -22,7 +22,7 @@ function buildStory(){
  if(index===10&&(k===14||k===15))return 14
  if(k===3&&isSaturn())return 25
  if(k===4&&isSaturn())return 22
- if(k===release)return 16
+ if(k===release)return [14,15].includes(index)?24:16
  return isMoon()&&events[k+1]?.[0]===itinerary.capture?13:10
  }
  let elapsed=0
@@ -65,6 +65,7 @@ function buildStory(){
  fromStart(15)
  if(gap>1000){
  if(i===3&&isSaturn()){key(.19,90);key(.36,450);key(.65,2000)}
+ else if(i===release&&[14,15].includes(index)){key(.27,32);key(.56,73);key(.71,170)}
  else if(i===release&&index!==1){key(.29,54);key(.53,155);key(.72,Math.min(390,gap*.4))}
  else {
  key(.26,65);key(.44,Math.min(290,gap*.19))
