@@ -46,8 +46,14 @@ function buildStory(){
  for(const [u,left] of [[.18,660],[.31,602],[.35,600],[.49,592],[.58,540],[.68,310],[.74,300],[.78,292],[.89,40]])
  key(u,gap-left)
  }else if((index===14||index===15)&&i>=5){
- const windowSeconds=Math.min(20*86400,gap*.12)
- key(.25,windowSeconds);key(.75,gap-windowSeconds)
+ // Resolve hours around a flyby before accelerating to months or years.
+ const flyby=k=>k>=7&&k<events.length-2
+ if(flyby(i)||i===5){
+  key(.10,10800);key(.21,86400);key(.30,4*86400);key(.42,20*86400)
+ }
+ if(flyby(i+1)){
+  key(.58,gap-20*86400);key(.70,gap-4*86400);key(.79,gap-86400);key(.90,gap-10800)
+ }
  }else if(index===16&&i===3){
  key(.25,280);key(.66,1280);beforeEnd(15)
  }else if(isSaturn()&&i===8){

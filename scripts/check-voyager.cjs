@@ -8,7 +8,7 @@ const api = vm.createContext({
  T, V:T.Vector3, day:86400, clamp, smooth:x=>clamp(x)**2*(3-2*clamp(x)),
  suborbital:()=>false, venusFlight:()=>false, isSaturn:()=>false, isMoon:()=>false
 })
-for(const file of ['assets/solar/vectors.js','voyager.js','playback.js']){
+for(const file of ['assets/solar/vectors.js','assets/solar/encounters.js','voyager.js','playback.js']){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),api)
 }
 for(const n of [1,2]){
@@ -24,7 +24,10 @@ for(const n of [1,2]){
   assert.equal(t,api.events[i][0])
   if(i>=7 && i<=end-2){
    const miss=api.voyagerPosition(n,date).distanceTo(api.solarPosition(i-2,date))
-   assert(miss<.05,'Expected flyby of '+api.events[i][2]+' within sampling tolerance')
+   const expected=n===1?[348487,184082]:[721375,160788,107154,29599]
+   assert(Math.abs(miss*149597870.7-expected[i-7])<30,'Check encounter distance for '+api.events[i][2])
+   const displayed=api.solarDisplay(api.voyagerPosition(n,date))
+   assert(Math.abs(displayed.length()-api.voyagerPosition(n,date).length())<1e-10)
   }
  }
  for(let k=500;k<100*end;k++){
