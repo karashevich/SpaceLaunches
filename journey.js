@@ -1,4 +1,4 @@
-const updateJourney=(()=>{
+const {updateJourney,continueRoverMission}=(()=>{
  const menu=$('#expedition'), panel=$('#journey')
  const dates=['1969-07-16','1971-07-26','1970-11-10','1996-12-04','2011-11-26','2020-07-30','1977-09-05','1977-08-20','2013-12-01','2023-07-14']
  const names=['Аполлон-11|Apollo 11','Аполлон-15|Apollo 15','Луноход-1|Lunokhod 1','Sojourner','Curiosity','Perseverance','Вояджер-1|Voyager 1','Вояджер-2|Voyager 2','Юйту|Yutu','Прагьян|Pragyan']
@@ -194,7 +194,7 @@ const updateJourney=(()=>{
  function clear(){cancelAnimationFrame(frame);view?.dispose();view=null}
  panel.onclose=clear
  panel.onkeydown=e=>e.stopPropagation()
- function open(i){
+ function open(i,initial=0){
   clear()
   const steps=chapters(i),space=i===6||i===7
   panel.innerHTML='<nav><select aria-label="'+tr('Экспедиция','Expedition')+'">'+names.map((n,j)=>'<option '+(i===j?'selected':'')+'>'+local(n)+'</option>').join('')+'</select><button aria-label="'+tr('Закрыть','Close')+'">×</button></nav><canvas></canvas><nav><button>‹</button><button>Ⅱ</button><button>›</button><input type="range" min="0" step=".001" max="'+steps.length+'" aria-label="'+tr('Этап','Chapter')+'"></nav><output></output><small></small>'
@@ -205,7 +205,7 @@ const updateJourney=(()=>{
   note.innerHTML=space?tr('Линейный масштаб расстояний · 17.12.2026 · от Солнца / от Земли, млрд км','Linear distances · 17 Dec 2026 · from Sun / from Earth, billion km')+'<br>V1 ≈ 25.83 / 25.95　 V2 ≈ 21.65 / 21.76　<a target="_blank" rel="noopener" href="https://science.nasa.gov/specials/apps/voyager-vital-signs/table/">NASA ↗</a>':tr('Потяните для вращения · Условная реконструкция, время сжато','Drag to orbit · Illustrative reconstruction, time compressed')
   select.onchange=()=>open(select.selectedIndex)
   close.onclick=()=>panel.close()
-  let t=0,last=performance.now(),running=true,chapter=-1
+  let t=initial,last=performance.now(),running=true,chapter=-1
   function render(){
    const k=Math.min(steps.length-1,Math.floor(t))
    if(k!==chapter){chapter=k;out.innerHTML='<b>'+ (k+1)+' / '+steps.length+'　</b>'+steps[k]}
@@ -235,10 +235,17 @@ const updateJourney=(()=>{
   view.dispose=()=>{observer.disconnect();dispose()}
   render();frame=requestAnimationFrame(tick)
  }
- return date=>{
+ function updateJourney(date){
   const i=dates.indexOf(date)
   menu.hidden=i<0
   menu.textContent='▷ '+(i===6||i===7?tr('Путь «Вояджеров»','Voyager routes'):i<3||i>=8?tr('Высадка на Луну','Lunar landings'):tr('На Марсе','On Mars'))
   menu.onclick=()=>open(i)
  }
+ function continueRoverMission(date){
+  const i=dates.indexOf(date)
+  if(panel.open||![2,3,4,5,8,9].includes(i))return
+  // The lunar flight already shows touchdown. Mars still needs its descent.
+  open(i,i===2||i>=8?1:0)
+ }
+ return {updateJourney,continueRoverMission}
 })()

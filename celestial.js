@@ -313,7 +313,7 @@ function lunarFrame(t,dt){
  lander.visible=onLander
  if(onLander){
  craft.visible=false
- lander.scale.setScalar(mix(mix(10,span*.135,Math.max(capture,landing)),span*.21,focus)*Math.sqrt(viewZoom))
+ lander.scale.setScalar(mix(mix(8,span*.09,Math.max(capture,landing)),span*.15,focus)*Math.sqrt(viewZoom))
  lander.position.copy(pos)
  lander.quaternion.setFromUnitVectors(up,delta.clone().normalize().applyQuaternion(plane))
  lander.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(modelPitch,modelYaw,0)),focus)
