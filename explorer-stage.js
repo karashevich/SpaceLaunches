@@ -160,7 +160,7 @@ export async function loadAssets(entry,signal,landing=false){
    entry.horizon?textures.loadAsync(base+key+'-horizon.jpg'):null,
    landing&&key==='flag'?textures.loadAsync('assets/moon.jpg'):null,
    landing&&entry.id==='drive'?model('drive',signal):null,
-   landing&&entry.id==='drive'?model('columbia',signal):null
+   landing&&key==='flag'?model('columbia',signal):null
   ])
   const error=results.find(r=>r.status==='rejected')
   if(signal.aborted||error){

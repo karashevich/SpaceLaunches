@@ -19,7 +19,7 @@ const landings=(()=>{
    cue(at(104,30,9.4),6,'Торможение Falcon','Falcon powered descent')
    cue(contact-65,12,'Финальное снижение','Final descent')
    cue(contact,4,'Посадка · Хэдли — Апеннины','Landing · Hadley–Apennines')
-   cue(at(119,52,45),10,'Выход на поверхность','Down the ladder')
+   cue(at(119,52,45),23,'Выход на поверхность','Down the ladder')
    cue(at(120,18,31),10,'Спуск ровера на лентах','Lowering the rover')
    cue(at(120,31,33),5,'Раскрытие сидений','Unfolding the seats')
    cue(at(121,24,3),6,'Экипаж садится в ровер','Boarding the rover')
@@ -31,7 +31,7 @@ const landings=(()=>{
    cue(at(146,45,44),12,'Обратный путь к Falcon','Drive back to Falcon')
    cue(at(147,8,9),5,'Выгрузка образцов','Unloading samples')
    cue(at(164,4,13),13,'Выезд 3 · борозда Хэдли','Drive 3 · Hadley Rille')
-   cue(at(167,35,24),10,'Парковка и возвращение в модуль','Parking and boarding Falcon')
+   cue(at(167,35,24),22,'Парковка и возвращение в модуль','Parking and boarding Falcon')
    cue(at(168,8,4),3,'Люк закрыт','Hatch closed')
    cue(at(171,37,23.2),6,'Взлёт с Луны','Lunar liftoff')
    cue(at(171,37,43.2),8,'Выход на орбиту Луны','Climbing to lunar orbit')
@@ -43,12 +43,16 @@ const landings=(()=>{
    cue(contact-65,13,'Финальное снижение','Final descent')
    cue(contact,6,'Посадка · Море Спокойствия','Landing · Sea of Tranquility')
    cue(109*3600+19*60+16,8,'Выход на лестницу','Onto the ladder')
-   cue(109*3600+24*60+15,9,'Первый шаг на Луне','First step on the Moon')
-   cue(109*3600+43*60+16,9,'Второй астронавт на Луне','Second moonwalker')
-   cue(110*3600+9*60+43,8,'Установка флага','Planting the flag')
+   cue(109*3600+24*60+15,14,'Первый шаг на Луне','First step on the Moon')
+   cue(109*3600+43*60+16,11,'Второй астронавт на Луне','Second moonwalker')
+   cue(110*3600+9*60+43,19,'Установка флага','Planting the flag')
    cue(111*3600+39*60+13,3,'Люк закрыт','Hatch closed')
    cue(447720.79,6,'Взлёт с Луны','Lunar liftoff')
-   cue(447740.79,10,'Набор высоты','Climbing to orbit')
+   cue(447740.79,9,'Набор высоты','Climbing to orbit')
+   const dock=461000
+   cue(dock-1500,9,'Сближение с «Колумбией»','Approaching Columbia')
+   cue(dock,5,'Стыковка с «Колумбией»','Docking with Columbia')
+   cue(dock+600,8,'Экипаж в «Колумбии»','Crew aboard Columbia')
   }else{
    // Approximate rover operations, with a separate lowering interval on Mars.
    cue(contact-(crane?45:65),10,mars?'Спуск к Марсу':'Финальное снижение',mars?'Mars descent':'Final descent')
@@ -93,6 +97,7 @@ const landings=(()=>{
    view.append(canvas)
    stage={
     draw(renderer,{step}){
+     step=Math.max(0,step)
      const u=id==='drive'?step<3?step*2/3:step<6?2+(step-3)*2/3:step<15?4+(step-6)/9:Math.min(7,5+(step-15)/1.5):
       id==='flag'?step<=2?step/2:1+(step-2)*6/7:step
      fallback.draw(u)
@@ -106,9 +111,14 @@ const landings=(()=>{
  function update(t){
   const shot=events.landing
   if(!shot)return false
-  const step=cursor-shot.first
-  if(!job&&step>=-1.5&&cursor<=shot.last)load(shot.id)
-  const local=step>=0&&cursor<=shot.last&&!lunarMode&&!(index===31&&step>18&&step<19)
+  // Switch at lunar approach. Keep the event clock intact, with -1 at undocking.
+  const crew=shot.id==='drive'||shot.id==='flag'
+  const start=crew?10:shot.first
+  const split=crew?events.findIndex(row=>row[0]===itinerary.undock):0
+  const step=crew&&cursor<shot.first?cursor<split?-1-(split-cursor)/(split-start):
+   (cursor-shot.first)/(shot.first-split):cursor-shot.first
+  if(!job&&cursor>=start-1.5&&cursor<=shot.last)load(shot.id)
+  const local=cursor>=start&&cursor<=shot.last&&!lunarMode
   waiting=local&&!stage
   if(active!==local)show(local)
   if(!local)return false

@@ -328,21 +328,21 @@ function moveShell(o,t){
 function apolloMotion(t,age){
  const dock=index===31?682.3:index===10?520.7:749.8
  const extract=t-events[8][0]
- const turn=run(age,75,142)
- const approach=run(age,222,dock-222)
+ const turn=run(age,85,157)
+ const approach=run(age,242,dock-242)
  const distance=23*run(age,0,85)*(1-approach)
  // At contact the CSM nose is flush with the LM docking collar.
  const lmY=82+1.08+.31*4.35
  const contact=lmY+.69*4.35+.911*rig.scale
  const offset=distance+(contact-rig.mount.y)*approach
- return {turn,offset,lmY,extract,retreat:Math.max(0,extract)*.91}
+ return {dock,turn,offset,lmY,extract,retreat:Math.max(0,extract)*.91*run(extract,-6,26)}
 }
 function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,size,large,radial,body}){
  const sat=isSaturn(),shuttle=isShuttle(),attached=index===1
  const ap=sat?apolloMotion(t,age):null
  const after=ap?ap.extract:age
  const ended=cursor===events.length-1&&index<2
- const free=live?1:attached?0:run(after,shuttle?12:9,shuttle?32:25)
+ const free=live?1:attached?0:run(after,shuttle?12:9,sat?72:shuttle?32:25)
  const depart=Math.max(0,after)
  ship.visible=!live&&!hidden&&!ended&&(attached||after<95)
  sequenceGroup.visible=!live&&!hidden&&!ended
@@ -414,8 +414,11 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
  }
  lm.scale.setScalar(craft.scale.x*4.35/rig.scale)
  lm.quaternion.copy(craft.quaternion).multiply(new T.Quaternion().setFromAxisAngle(Zaxis,-Math.PI*ap.turn))
- if(after<=0)lm.position.set(0,ap.lmY,0).multiplyScalar(unit).applyQuaternion(frame).add(ship.position)
- else lm.position.copy(craft.position).addScaledVector(up.clone().applyQuaternion(craft.quaternion),craft.scale.x*.911+lm.scale.x*.69)
+ // Follow the stack until contact, then constrain both collars to one point.
+ // Blend the residual clearance correction while the CSM is still approaching.
+ lm.position.set(0,ap.lmY,0).multiplyScalar(unit).applyQuaternion(frame).add(ship.position)
+ const joined=craft.position.clone().addScaledVector(up.clone().applyQuaternion(craft.quaternion),craft.scale.x*.911+lm.scale.x*.69)
+ lm.position.lerp(joined,run(age,ap.dock-45,45))
  fitVehicle(lm,body)
  }
  describeSequence(t,age,shot)
@@ -448,8 +451,8 @@ function sequenceText(t,age,shot){
  if(isSaturn()){
  const dock=index===31?682.3:index===10?520.7:749.8
  if(age<0)return tr('Подготовка к разделению','Preparing for separation')
- if(age<75)return tr('Сброс панелей адаптера','Adapter panels jettisoned')
- if(age<222)return tr('Разворот корабля на 180°','CSM turnaround · 180°')
+ if(age<85)return tr('Сброс панелей адаптера','Adapter panels jettisoned')
+ if(age<242)return tr('Разворот корабля на 180°','CSM turnaround · 180°')
  if(age<dock)return tr('Сближение с лунным модулем','Approaching lunar module')
  return t<events[8][0]?tr('Стыковка с лунным модулем','Docked to lunar module'):tr('Извлечение лунного модуля','Lunar module extraction')
  }

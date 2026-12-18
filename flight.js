@@ -194,7 +194,19 @@ function panel(){
 }
 function syncAudio(){
  if(updateRadio)return updateRadio(missionSeconds(cursor))
+ if(index===10)return firstStepAudio()
  if(voice){if(paused||cursor>3)voice.pause();else voice.play().catch(()=>{})}}
+function firstStepAudio(){
+ const mark=events.landing.first+4
+ const age=fixedRate?missionSeconds(cursor)-events[mark][0]:storyTime(cursor)-storyTime(mark)
+ if(paused||modal.open||landings.waiting||age<0||age>=(voice.duration||13)){
+  if(!voice.paused)voice.pause()
+  return
+ }
+ if(!voice.seeking&&Math.abs(voice.currentTime-age)>.32)voice.currentTime=age
+ voice.playbackRate=Math.min(4,fixedRate||speed)
+ if(voice.paused&&!voice.ended)voice.play().catch(()=>{})
+}
 function seek(n){if(n<3&&index===0)closeup=false;stationTime=0;approach=1;paused=true;cursor=n;voice?.pause()}
 function resetView(){landings.reset();resetEarthRail();resetStages();lunarMode=0;following=false;followMix=0;yaw=0;pitch=0;modelYaw=.18;modelPitch=0;viewZoom=1;closeup=false}
 function turnFlight(a,b){if(landings.active)return landings.turn(a,b);if(closeup||following){modelYaw+=a;modelPitch+=b}else{yaw+=a;pitch+=b}}
@@ -338,6 +350,7 @@ function fly(dt){
  positionLog()
  }
  updateRadio?.(t)
+ if(index===10&&voice)firstStepAudio()
  if($('#toggleComms')?.getAttribute('aria-expanded')==='true')showComms(approach<1?-1:t)
  $('#clock').textContent=approach<1?'T− '+elapsedLabel(Math.ceil((1-approach)*2.6)):'T+ '+elapsedLabel(t)
  const slider=$('#seek')
@@ -491,7 +504,8 @@ const transmissions={
    [369902,'Хьюстон','Houston','60 секунд.','60 seconds.'],
    [369931,'Хьюстон','Houston','30 секунд.','30 seconds.'],
    [369940,'Олдрин','Aldrin','Есть контакт.','Contact Light.'],
-   [369958,'Армстронг','Armstrong','Хьюстон, это База Спокойствия. «Орёл» сел.','Houston, Tranquility Base here. The Eagle has landed.']
+   [369958,'Армстронг','Armstrong','Хьюстон, это База Спокойствия. «Орёл» сел.','Houston, Tranquility Base here. The Eagle has landed.'],
+   [393855,'Армстронг','Armstrong','Это маленький шаг для человека и гигантский скачок для всего человечества.','That’s one small step for a man, one giant leap for mankind.']
   ]
  },
  11:{

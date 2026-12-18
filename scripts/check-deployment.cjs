@@ -53,6 +53,16 @@ for(const [i,insertion,marks] of [
  const contact=rig.mount.y+dock.offset-.911*rig.scale
  assert(Math.abs(contact-(dock.lmY+.69*4.35))<1e-8)
  assert(apolloMotion(15424,3701).retreat>0)
+ let previous=Infinity
+ for(let age=242;age<=521;age+=.25){
+  const pose=apolloMotion(release+age,age)
+  const gap=rig.mount.y+pose.offset-.911*rig.scale-pose.lmY-.69*4.35
+  assert(gap>=-1e-8&&gap<=previous,'Docking ports overshot or moved apart')
+  assert.equal(pose.turn,1)
+  previous=gap
+ }
+ assert(previous<1e-8)
+ assert(apolloMotion(15423.01,3700.01).retreat<.002)
  }
 }
 for(const [i,before,during,after] of [[25,68,95,130],[16,-1470,-700,-210],[28,0,29,60]]){

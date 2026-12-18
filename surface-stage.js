@@ -138,40 +138,102 @@ function separate(root,select){
  return part
 }
 
-function astronaut(actor){
- const joints={}
- actor.traverse(o=>{
-  const match=/^(Hip|Knee|Ankle|Shoulder|Elbow)(\d+)$/.exec(o.name)
-  if(match)(joints[match[1]]??=[]).push(o)
- })
- const end=actor.position.clone(),rest=actor.quaternion.clone()
- return (progress,side,blend,returning)=>{
-  const porch=ease((progress+.13)/.13),climb=clip(progress/.54),walk=clip((progress-.54)/.46)
-  const stride=climb*9+walk*7
-  const cycle=Math.sin(pi*stride),reach=1-ease((progress-.42)/.15)
-  const swing=cycle*ease(progress*12)*(1-ease((progress-.89)*10))
-  const height=2.98*(1-climb)+.055*swing*swing-.32*(1-porch)
-  const pos=new T.Vector3(-2.2+walk*(2.2+end.x)+side*.45*Math.sin(pi*walk),
-   .91+height,-4.8-1.62*(1-porch)+1.52*climb+walk*(3.28+end.z))
-  actor.position.lerp(pos,blend)
-  const turn=ease((progress-.48)*6)
-  const yaw=lerp(side*pi,returning?side*pi+.52:.52,turn)
-  const pose=new T.Quaternion().setFromEuler(new T.Euler(.98*(1-porch),yaw,0,'YXZ'))
-  pose.slerp(rest,ease((walk-.71)/.29))
-  actor.quaternion.copy(rest).slerp(pose,blend)
-  for(const [name,pair] of Object.entries(joints)){
-   pair.forEach((limb,j)=>{
-    const s=j?1:-1,phase=s*swing
-    const knee=.19+Math.max(0,phase)*(.55+.35*reach)+1.26*(1-porch)
-    const x={Hip:-knee*.53-phase*.39,Knee:knee,Ankle:-knee*.47,
-     Shoulder:-.2-1.42*reach+phase*.28,Elbow:-.44-.28*reach}[name]
-    const z=name==='Shoulder'?s*.22:name==='Hip'?s*.075:0
-    limb.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(x,0,z)),blend)
-   })
+// The exported cabin is one mesh. A recessed black opening masks its fixed
+// hatch, with the moving panel hinged on the right of the porch.
+function cabinHatch(ascent){
+ const porch=group(ascent)
+ porch.rotation.y=-ascent.parent.rotation.y
+ const rim=group(porch,0,4.07,2.035)
+ rim.rotation.x=.12
+ function panel(parent,x,y,z,w,h,d,color){
+  const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.48,metalness:.43}))
+  o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o)
+ }
+ panel(rim,0,0,0,.91,.92,.032,0x939599)
+ panel(rim,0,0,.023,.84,.85,.025,0x020204)
+ const hinge=group(rim,.414,0,.05)
+ panel(hinge,-.41,0,0,.82,.83,.045,0x303236)
+ for(const side of [-1,1]){
+  panel(hinge,-.41+side*.35,0,.03,.021,.73,.02,0xc0c3c4)
+  panel(hinge,-.41,.35*side,.03,.71,.021,.02,0xc0c3c4)
+  panel(hinge,0,.28*side,.02,.055,.12,.06,0xaaa9a1)
+ }
+ panel(hinge,-.55,0,.06,.24,.046,.054,0xc93b20)
+ return open=>hinge.rotation.y=1.77*open
+}
+
+// Short ballistic sprays. Recompute from the stride phase on every seek.
+function bootDust(scene,actor){
+ const g=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array(72*3),3)
+ g.setAttribute('position',points)
+ const grains=new T.Points(g,new T.PointsMaterial({color:0xcac5b9,size:.028,transparent:true,opacity:.74,depthWrite:false}))
+ grains.frustumCulled=false;scene.add(grains)
+ return (step,weight=1)=>{
+  grains.visible=weight>0
+  if(!grains.visible)return
+  actor.getWorldPosition(grains.position);grains.position.y=.016
+  actor.getWorldQuaternion(grains.quaternion)
+  const age=step-Math.floor(step),side=Math.floor(step)%2?1:-1
+  for(let i=0;i<points.count;i++){
+   const t=age*.78-i%7*.009,v=.24+.44*(i*37%71)/71
+   const y=t*(v-.81*t)
+   points.setXYZ(i,side*(.14+.15*t)+Math.cos(i*17)*.41*t,y>0&&t>0?y*weight:-1,
+    .08-age*.48+t*(.22+.56*Math.sin(i*13)))
   }
+  points.needsUpdate=true
  }
 }
 
+function astronaut(actor){
+ const joints={}
+ actor.traverse(o=>{
+  const match=/^(Hip|Knee|Ankle|Shoulder|Elbow|PLSS_•_spine)(\d+)$/.exec(o.name)
+  if(match)(joints[match[1]]??=[]).push(o)
+ })
+ const end=actor.position.clone(),rest=actor.quaternion.clone()
+ const q=new T.Quaternion(),e=new T.Euler()
+ return (progress,side,blend,carry=0)=>{
+  const porch=ease((progress+.13)/.13),climb=clip(progress/.54),walk=clip((progress-.54)/.46)
+  const rung=10*clip(climb/.82),hop=clip((climb-.82)/.18)
+  const step=walk*(side===1?8:7),stride=rung+step
+  const support=Math.cos(pi*stride),lift=Math.sin(pi*stride)**2
+  const moving=ease(progress*20)*(1-ease((progress-.94)/.06))
+  const reach=1-ease((climb-.77)/.22),turn=ease(walk/.21)
+  const bound=.088*4*(step%1)*(1-step%1)
+  const height=2.98-.217*rung-.81*hop*hop-.08*lift*reach+bound-.25*(1-porch)
+  const pos=new T.Vector3(-2.2+walk*(2.2+end.x)+side*.45*Math.sin(pi*walk),
+   .91+height,-4.8-1.6*(1-porch)+1.2*rung/10+.32*hop+walk*(3.28+end.z))
+  actor.position.lerp(pos,blend)
+  const yaw=lerp(pi,side===1?.59:.48,turn)
+  const pose=new T.Quaternion().setFromEuler(e.set(.98*(1-porch),yaw,0,'YXZ'))
+  pose.slerp(rest,ease((walk-.71)/.29))
+  actor.quaternion.copy(rest).slerp(pose,blend)
+  function rotate(name,j,x,z=0,y=0){
+   const limb=joints[name]?.[j]
+   if(limb)limb.quaternion.slerp(q.setFromEuler(e.set(x,y,z)),blend)
+  }
+  rotate('PLSS_•_spine',0,.1+.16*reach+.055*lift,.046*support*moving,.1*support*moving)
+  for(let j=0;j<2;j++){
+   const sign=j?1:-1,phase=sign*support*moving
+   // Keep one boot on a rung while the other clears it. Solve the two
+   // suit segments (0.401 and 0.365 m) for the desired ankle offset.
+   const swing=(Math.floor(stride)+j)%2===1?lift:0
+   const fixed=2*Math.floor((rung+j)/2)-j
+   const travel=(Math.floor(rung)+j)%2?2*ease(rung%1):0
+   const delta=(fixed+travel-rung+.4)*moving
+   const z=lerp(.22*phase,.22-.11*delta-.14*swing,reach)
+   const down=lerp(.762-.04*moving-.15*swing,.67+.19*delta-.09*lift-.13*swing,reach)
+   const knee=Math.acos(T.MathUtils.clamp((down*down+z*z-.401**2-.365**2)/(2*.401*.365),-1,1))
+   const hip=-Math.atan2(z,down)-Math.atan2(.365*Math.sin(knee),.401+.365*Math.cos(knee))
+   rotate('Hip',j,hip-.7*(1-porch),sign*.055)
+   rotate('Knee',j,knee+.74*(1-porch))
+   rotate('Ankle',j,-hip-knee+.17*swing)
+   const grip=j===1?carry:0
+   rotate('Shoulder',j,lerp(-.22-1.03*reach+phase*(.29+.17*reach),-.62,grip),sign*.16)
+   rotate('Elbow',j,lerp(-.53-.36*reach-.17*swing,-.92,grip))
+  }
+ }
+}
 // A tread consists of short grooves and a softer compressed patch. Draw
 // only the impressions already made at this instant of mission time.
 function impressions(scene,paths,spacing,width,length){
@@ -228,7 +290,13 @@ function apolloScene(scene,asset,dust,lunarMap,grain,data){
   return time=>property.fromArray(curve.evaluate(time))
  })
  const people=[astronaut(one),astronaut(two)],flagRest=flag.quaternion.clone()
- const prints=impressions(scene,[[0,4.7,2.72,3.33,.16],[0,4.7,1.67,3.24,.16]],.53,.145,.29)
+ const hatch=cabinHatch(ascent),kicks=[one,two].map(actor=>bootDust(scene,actor))
+ const prints=impressions(scene,[one,two].map((actor,j)=>[0,4.48,2.2+actor.position.x,3.28+actor.position.z,.14,
+  (stamp,u)=>stamp.position.x+=(j?-1:1)*.45*Math.sin(pi*u)]),.53,.145,.29)
+ const plantedAt=flag.position.clone()
+ let forearm
+ two.traverse(o=>{if(/^Elbow\d+$/.test(o.name)&&+o.name.slice(-1)%2)forearm=o})
+ const cloth=flag.children.at(-1),crossbar=flag.children[1],barWidth=crossbar.scale.y
  const moon=new T.Mesh(new T.SphereGeometry(160,160,96),new T.MeshStandardMaterial({color:0x98989b,roughness:1}))
  moon.material.map=lunarMap
  moon.material.map.colorSpace=T.SRGBColorSpace
@@ -243,25 +311,52 @@ function apolloScene(scene,asset,dust,lunarMap,grain,data){
   `)
  }
  scene.add(moon)
- const traverse=data.rover&&createTraverse({scene,ship,lower,ascent,moon,actors:[one,two],people,
-  rover:data.rover.scene,command:data.command.scene,group,separate,impressions})
+ const csm=group(scene),command=data.command.scene
+ csm.quaternion.setFromUnitVectors(new T.Vector3(-8.35,2.27,5.68).normalize(),new T.Vector3(0,-1,0))
+ command.position.set(4.82,-1.67,-2.36);csm.add(command)
+ const traverse=data.rover&&createTraverse({scene,ship,actors:[one,two],people,kicks,
+  rover:data.rover.scene,group,separate,impressions})
  if(traverse){surface.position.setScalar(0);flag.visible=false}
  return (s,t,contact)=>{
   const orbit=s<1,drop=clip(2-s),rise=clip(s-(traverse?17:8)),air=1-ease((s-1)*1.6)
-  const altitude=orbit?lerp(traverse?10740:15000,38,ease(s)):drop*(6+32*drop)
+  const startHeight=traverse?10740:15000
+  const altitude=s<0?lerp(110000,startHeight,ease(s+1))+3000000*clip(-1-s)**3:
+   orbit?lerp(startHeight,38,ease(s)):drop*(6+32*drop)
   const burn=traverse?1-ease((t-contact+1)/.4):1-ease((t-contact-.15)/1.35)
-  const lift=traverse&&s>=19?0:ease(rise*30)
+  const lift=ease(rise*30)
   ship.position.set(orbit?-5:-5*drop*drop,orbit?500:altitude,orbit?0:-3*drop)
-  ship.rotation.z=orbit?lerp(-.89,-.17,ease(s)):-.17*drop*drop
-  ship.rotation.y=orbit?.12*(1-s):0
+  const depart=ease((s+1)/.42),turn=ease((s+.58)/1.53)
+  ship.rotation.set(0,2*pi*turn,orbit?-.89*ease((s+.93)/.49)+.72*ease(s):-.17*drop*drop,'ZXY')
+  csm.visible=s<-.58
+  if(csm.visible)csm.position.set(-5,506.34+42*depart,0)
+  lower.visible=true
   moon.visible=orbit
-  moon.position.set(-5,345,-85);moon.rotation.set(.25,1.6+s*.29,1.1)
+  moon.position.set(-5,345,-85-205*clip(-1-s)**2);moon.rotation.set(.25,1.6+s*.29,1.1)
   ascent.position.y=rise*rise*52
-  descentJet(burn,s*12);liftJet(lift,s*7)
+  descentJet(burn*ease(s*6),s*12);liftJet(lift,s*7)
   light.position.y=rise?3.04+ascent.position.y:.23
-  light.intensity=10*burn+6*lift
+  light.intensity=10*burn*ease(s*6)+6*lift
   dust(s*10,(1-ease(altitude/15))*(1-ease((t-contact-1)/2))+.6*lift*(1-ease(rise*3)),ship.position.x,ship.position.z)
   surface.visible=s>=2.75
+  for(const kick of kicks)kick(0,0)
+  hatch(ease((s-2.42)/.28)*(1-ease((s-(traverse?15.96:6.96))/.04)))
+  if(s<0){
+   if(traverse)traverse(s)
+   const follow=ease((s+1)/.53)
+   return {altitude,shot:[-5,509-7*follow,0,23-10*follow,-.32+.20*s,.04]}
+  }
+  // Track only the ascent stage on the return to the command module.
+  const rendezvous=s-(traverse?18:9)
+  if(rendezvous>=0){
+   if(traverse)traverse(s)
+   const gap=13*(1-ease(rendezvous-1))+15*(1-ease(rendezvous))+(traverse?3*ease((rendezvous-2.86)/.14):0)
+   lower.visible=surface.visible=false
+   moon.visible=csm.visible=true
+   ship.position.set(0,500,0);ascent.position.y=0
+   csm.position.set(0,506.34+gap,0)
+   liftJet(0,0);light.intensity=0
+   return {altitude:lerp(52,110000,ease(rendezvous)),shot:[0,509+gap*.5,0,21+gap,-1.13+.58*rendezvous,.08]}
+  }
   if(traverse){
    for(const sample of tracks)sample(0)
    prints(0,0);prints(1,0)
@@ -278,11 +373,23 @@ function apolloScene(scene,asset,dust,lunarMap,grain,data){
     const start=j?4.28:3,duration=j?.72:1
     const progress=s<start+duration?(s-start)*.54/duration:.54+.46*clip((s-start-duration)/.58)
     actor.visible=progress>-.13&&back<1
-    move(lerp(progress,-.13,back),j?-1:1,blend,back>0)
+    const u=lerp(progress,-.13,back)
+    move(u,j?-1:1,blend,j?ease((s-4.9)/.22)*(1-ease((s-6.12)/.12)):0)
+    const walk=clip((u-.54)/.46)
+    if(u>=.54&&walk<1)kicks[j](walk*(j?7:8))
    })
-   flag.visible=s>=5.56
+   // Carry a compact assembly from the porch, then extend the mast
+   // and the top support as the authored two-handed pose takes over.
+   flag.visible=two.visible||s>=5.56
+   const place=ease((s-5.43)/.23),open=ease((s-5.68)/.34)
+   const grip=surface.worldToLocal(forearm.localToWorld(new T.Vector3(0,-.37,.04)))
    flag.quaternion.copy(flagRest)
-   flag.rotateX(-1.28*(1-ease((s-5.56)/.19)))
+   flag.rotateX(-.32*(1-place))
+   flag.scale.y=lerp(.37,1,place)
+   flag.position.copy(grip).sub(new T.Vector3(0,1.16*flag.scale.y,0).applyQuaternion(flag.quaternion)).lerp(plantedAt,place)
+   cloth.scale.x=lerp(.044,1,open)
+   crossbar.position.x=.72*cloth.scale.x
+   crossbar.scale.y=barWidth*cloth.scale.x
   }
   // [target x,y,z, visible height in metres, azimuth, elevation]
   if(orbit)return {altitude,shot:[-5,502,0,13-2*s,-.32+.8*s,.04+.23*s]}

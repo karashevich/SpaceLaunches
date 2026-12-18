@@ -18,10 +18,11 @@ vm.runInNewContext([
  `
  for(index of [10,13,17,20,21,24,26,31]){
   itinerary=lunarData[index]||{}
+  if(index===10||index===31)itinerary.undock=index===10?362393:362356.2
   plan();buildStory()
   const {first,last,contact}=events.landing
   assert(first>releaseStep())
-  assert.equal(last-first,index===31?21:index===10?9:4)
+  assert.equal(last-first,index===31?21:index===10?12:4)
   assert.equal(events[first+([10,20,24,31].includes(index)?2:1)][0],contact)
   if(index===31){
    assert.equal(events[first+11][0],144*3600+42*60+15)
@@ -31,6 +32,8 @@ vm.runInNewContext([
   }else if(index===10){
    assert.equal(events[first+4][0],393855)
    assert.equal(events[first+8][0],447720.79)
+   assert.equal(events[first+11][0],461000)
+   assert(storyTime(first+5)-storyTime(first+4)>=13)
    assert.equal(events.at(-1)[0],itinerary.end)
   }else assert.equal(last,events.length-1)
   let prev=-1

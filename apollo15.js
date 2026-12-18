@@ -146,7 +146,7 @@ function geology(frame,actors,car,group){
  }
 }
 
-export function createTraverse({scene,ship,lower,ascent,moon,actors,people,rover,command,group,separate,impressions}){
+export function createTraverse({scene,ship,actors,people,kicks,rover,group,separate,impressions}){
  const frame=group(scene)
  frame.add(rover)
  const rig=roverRig(rover,group,separate),{car}=rig
@@ -165,24 +165,13 @@ export function createTraverse({scene,ship,lower,ascent,moon,actors,people,rover
  }
  const trail=impressions(frame,paths,.19,.205,.216)
  const dustRoot=group(car),spray=wheelDust(dustRoot)
- const csm=group(scene)
- csm.quaternion.setFromUnitVectors(new V(-8.35,2.27,5.68).normalize(),new V(0,-1,0))
- command.position.set(4.82,-1.67,-2.36);csm.add(command)
  return s=>{
-  const docking=s>=19
-  csm.visible=docking;lower.visible=!docking
-  frame.visible=!docking
+  frame.visible=s<18
+  if(!frame.visible)return
   frame.position.copy(ship.position)
   frame.quaternion.copy(ship.quaternion)
   frame.rotateY(yaw)
   for(const actor of actors)actor.visible=false
-  if(docking){
-   const gap=13*(1-between(s,19,20))+3*between(s,20.86,21)
-   ship.position.set(0,500,0);ascent.position.y=0
-   csm.position.set(0,506.6+gap,0)
-   moon.visible=true
-   return {altitude:110000,shot:[0,509+gap*.5,0,21+gap,-.55+.58*(s-19),.08]}
-  }
   // One compressed loop per EVA. At the day cuts, start again at Falcon.
   const day=s<9?1:s<14?2:3
   const out=day===1?between(s,7,8):day===2?between(s,9,10):between(s,14,14.43)
@@ -215,7 +204,7 @@ export function createTraverse({scene,ship,lower,ascent,moon,actors,people,rover
    actor.visible=ladder>=-.13&&s<16
    if(!actor.visible)continue
    if(s<4&&!walk||back===1){
-    people[j](ladder,side,1,back>0)
+    people[j](ladder,side,1)
     actor.position.add(new V(2.2,0,7.76))
     continue
    }
@@ -234,6 +223,7 @@ export function createTraverse({scene,ship,lower,ascent,moon,actors,people,rover
    const stride=walk*8+deploy*4+board*2+away*2+collect*6+park*2+back*6
    const reach=s<6?.94*walk:collect*(j?.94:.29+.54*(1-dig))+.55*unload
    crew[j](base,lerp(heading,pi,back),stride,seat,reach,.1+(j?.06:.62*dig)*collect)
+   if(seat<.1&&stride%1>0)kicks[j](stride)
    if(strapGroup.visible){
     const mount=car.localToWorld(new V(side*.85,.5,-.55)).applyAxisAngle(vertical,-yaw)
     straps[j].top(new V(side*.8,2.96,2.1),mount)

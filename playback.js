@@ -17,6 +17,7 @@ function buildStory(){
  if(!k)return 12
  if(index===16&&k===3)return 16
  if(isSaturn()&&k===8)return 16
+ if((index===10||index===31)&&k>=10&&k<13)return 4.5
  if(isSaturn()&&k===7)return 24
  if(k<=2)return Math.min(10,gap/stagingRate)
  if(index===12&&k===5)return 21
@@ -70,9 +71,9 @@ function buildStory(){
  }else if(index===16&&i===3){
  key(.25,280);key(.66,1280);beforeEnd(15)
  }else if(isSaturn()&&i===8){
- fromStart(15);key(.33,75);key(.58,490)
+ fromStart(15);key(.43,85);key(.63,490)
  }else if(isSaturn()&&i===7){
- fromStart(15);key(.27,110);key(.48,index===31?682.3:index===10?520.7:749.8);key(.77,gap-110);beforeEnd(15)
+ fromStart(15);key(.2,85);key(.42,242);key(.71,index===31?682.3:index===10?520.7:749.8);key(.86,gap-110);beforeEnd(15)
  }else if(!suborbital()&&(i<=3||i===release)){
  if(gap>50){
  fromStart(15)
