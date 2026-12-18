@@ -61,6 +61,15 @@ const moonInfo={
  503:['Ганимед','Ganymede',2634,0xb7a893],504:['Каллисто','Callisto',2410,0x92867c],
  606:['Титан','Titan',2575,0xf4af44],703:['Титания','Titania',789,0xe2d6d5],801:['Тритон','Triton',1353,0xe6ccbc]
 }
+// Keep the dish on the Earth vector while the viewer orbits the probe.
+// The scale is illustrative, in CSS pixels per metre of hardware.
+function poseCruiseProbe(probe,earth,scale,span,inspect,reverse){
+ probe.visible=reverse<1
+ if(!probe.visible)return
+ const direction=earth.clone().sub(probe.position)
+ probe.quaternion.setFromUnitVectors(up,direction.normalize())
+ probe.scale.setScalar(Math.min(9,span/52)*(1+inspect*.7)*(1-reverse)/scale)
+}
 function createVoyager(gl,n){
  const scene=new T.Scene(),wide=new T.OrthographicCamera(),eye=new T.PerspectiveCamera()
  let cam=wide
@@ -135,7 +144,30 @@ function createVoyager(gl,n){
  for(const [id,e] of Object.entries(encounters[n-1])){
   local[id]=tracks(e.probe.map(p=>solarDisplay(new V(...p).divideScalar(AU))))
  }
- const probe=new T.Object3D()
+ const probe=new T.Group()
+ scene.add(probe)
+ const finishes=new Map()
+ let disposed=false
+ loadVoyagerHardware().then(parts=>{
+  if(disposed)return
+  const model=voyagerHardware(parts)
+  // Give the small, backlit surfaces a little fill without changing the
+  // shared materials used by the deployment inspector.
+  model.root.traverse(piece=>{
+   if(!piece.isMesh)return
+   const source=piece.material
+   if(!finishes.has(source)){
+    const finish=source.clone()
+    finish.emissive.copy(source.color)
+    finish.emissiveMap=source.map
+    finish.emissiveIntensity=.46
+    finishes.set(source,finish)
+   }
+   piece.material=finishes.get(source)
+  })
+  model.pose(80)
+  probe.add(model.root)
+ }).catch(console.warn)
  const locale=en?'en-GB':'ru-RU'
  const format=new Intl.NumberFormat(locale,{maximumFractionDigits:2})
  const distance=au=>{
@@ -234,29 +266,13 @@ function createVoyager(gl,n){
   for(const [key,pair] of Object.entries(local)){
    showTracks(pair,Math.floor(localTime)+1,+key===id?blend:0,center)
   }
+  poseCruiseProbe(probe,earth,scale,span,inspect,reverse)
   gl.render(scene,cam)
   function project(p){
    const q=p.clone().project(cam)
    return [(1+q.x)*W/2,(1-q.y)*H/2]
   }
   const compact=width<480
-  const [px,py]=project(probe.position)
-  // Dish, feed, instrument boom and two antennae at a fixed screen size.
-  if(reverse<1&&px>=x&&px<=x+width&&py>=y&&py<=y+height){
-   g.save();g.translate(px,py);g.rotate(-.43)
-   g.globalAlpha=1-reverse
-   const size=(compact?.88:1)+inspect
-   g.scale(size,size)
-   g.strokeStyle='#ffae71';g.lineWidth=1.6;g.lineCap='round'
-   g.beginPath()
-   g.moveTo(-16,-7);g.lineTo(0,0);g.lineTo(13,-6)
-   g.moveTo(0,0);g.lineTo(-8,12);g.moveTo(0,0);g.lineTo(8,12)
-   g.stroke()
-   g.fillStyle='#ff9456';g.fillRect(11,-8,4,4)
-   g.fillStyle='#241711';g.beginPath();g.arc(0,0,6,0,TAU);g.fill();g.stroke()
-   g.fillStyle='#fff0ce';g.beginPath();g.arc(0,0,2,0,TAU);g.fill()
-   g.restore()
-  }
   function label(text,a,b,alpha=1,symbol=false){
    if(alpha<=0||a<x||a>x+width||b<y+10||b>y+height-10)return
    g.save();g.globalAlpha=alpha
@@ -286,6 +302,10 @@ function createVoyager(gl,n){
   return distance(pos.distanceTo(earth))
  }
  return {draw,tag,dispose(){
+  disposed=true
+  // The hardware cache shares meshes and textures with the inspection view.
+  scene.remove(probe)
+  for(const finish of finishes.values())finish.dispose()
   tag.remove()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
   belt.dispose()

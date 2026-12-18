@@ -5,7 +5,7 @@ const path = require('node:path')
 const T = require('../assets/three.js')
 const clamp = x => Math.min(1, Math.max(0, x))
 const api = vm.createContext({
- itinerary:{}, T, V:T.Vector3, day:86400, clamp, smooth:x=>clamp(x)**2*(3-2*clamp(x)),
+ itinerary:{}, T, V:T.Vector3, up:new T.Vector3(0,1,0), day:86400, clamp, smooth:x=>clamp(x)**2*(3-2*clamp(x)),
  suborbital:()=>false, venusFlight:()=>false, isSaturn:()=>false, isMoon:()=>false
 })
 for(const file of ['assets/solar/vectors.js','assets/solar/encounters.js','voyager.js','playback.js']){
@@ -17,6 +17,21 @@ for(const n of [1,2]){
  api.events=[0,140,360,540,3300].map(t=>[t])
  api.voyagerPlan((...e)=>api.events.push(e),n)
  const end=api.events.length-1
+ const flightModel=new T.Group()
+ for(const date of [start+10,start+500,start+1500]){
+  const earth=api.solarDisplay(api.solarPosition(3,date))
+  const position=api.solarDisplay(api.voyagerPosition(n,date))
+  flightModel.position.copy(position)
+  api.poseCruiseProbe(flightModel,earth,100,520,0,1)
+  assert(!flightModel.visible)
+  for(const scale of [10,10000]){
+   api.poseCruiseProbe(flightModel,earth,scale,520,0,0)
+   assert(flightModel.visible&&flightModel.position.equals(position))
+   assert(Math.abs(flightModel.scale.x*scale-9)<1e-8)
+   const dish=api.up.clone().applyQuaternion(flightModel.quaternion)
+   assert(dish.dot(earth.clone().sub(position).normalize())>.99999)
+  }
+ }
  assert.equal(end,n===1?11:13)
  api.buildStory()
  for(let i=5;i<=end;i++){
