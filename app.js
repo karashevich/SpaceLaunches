@@ -11,6 +11,16 @@ function timeline(){track.innerHTML=ordered().map(([d,n,s],j)=>`<button class="e
 function center(smooth){const el=track.children[rank()];rail.scrollTo({left:el.offsetLeft+el.offsetWidth/2-rail.clientWidth/2,behavior:smooth?'smooth':'instant'})}
 function select(i,first=false){
  if(i==null||i<0||i>=missions.length)return
+ if(i!==index){
+  const url=new URL(location.href)
+  url.searchParams.set('mission',missionSlugs[i])
+  url.searchParams.delete('phase')
+  url.searchParams.delete('explore')
+  history.pushState(null,'',url)
+ }
+ displayMission(i,first)
+}
+function displayMission(i,first){
  index=i;stopFlight();orient(first);plan();prepareRoute();modal.close();renderInfo(first) }
 function renderInfo(first){const i=index
  updateJourney(missions[i][0])
@@ -172,33 +182,47 @@ function zoomRail(by){
  center(false)
 }
 $('#less').onclick=()=>zoomRail(-1);$('#extra').onclick=()=>zoomRail(1)
-const linkParams=new URLSearchParams(location.search)
-const missionIds=new Map([['sputnik',0],['venera-7',12],['hubble',16],['webb',25],['voyager-1',15],['zarya',28],['starlink',23],['apollo-11',10],['apollo-13',11],['apollo-15',31],['voskhod-2',9],['luna-17',13],['pathfinder',17],['curiosity',20],['perseverance',24],['change-3',21],['chandrayaan-3',26]])
-language();select(missionIds.get(linkParams.get('mission'))??0,true);zoomRail(0)
-const phaseLink=linkParams.get('phase')
-if(['release','panels','stage1','stage2'].includes(phaseLink)||
- isMoon()&&phaseLink==='tli'||events.landing&&phaseLink==='landing'||
- index===9&&phaseLink==='eva'||index===11&&phaseLink==='fault'||
- (index===10||index===31)&&phaseLink==='undock'||index===31&&['rover','samples','liftoff','return'].includes(phaseLink)||index===12&&phaseLink==='descent'){
- preview()
- begin(false)
- const release=events[releaseStep()][0]
- const startOfShot={
- release:release-(index===16?1930:index===29?340:index===0?22:12),
- panels:release+(index===16?-1470:index===25?65:9),
- stage1:events[1][0]-6,stage2:events[2][0]-6,
- eva:5780,fault:201293.555,undock:(itinerary.undock||362393)-40,descent:events.at(-1)[0]-2140,
- tli:itinerary.burn
+// Stable URL names in data.js order, independent of language and timeline position.
+const missionSlugs=[
+ 'sputnik','sputnik-2','belka-strelka','ham','venera-1','vostok-1','freedom-7','vostok-6',
+ 'felicette','voskhod-2','apollo-11','apollo-13','venera-7','luna-17','voyager-2','voyager-1',
+ 'hubble','pathfinder','hayabusa','shenzhou-5','curiosity','change-3','osiris-rex','starlink',
+ 'perseverance','webb','chandrayaan-3','mir','zarya','unity','tiangong','apollo-15'
+]
+function openMissionLink(){
+ const linkParams=new URLSearchParams(location.search)
+ const id=missionSlugs.indexOf(linkParams.get('mission'))
+ displayMission(id<0?0:id,true)
+ const phaseLink=linkParams.get('phase')
+ if(['release','panels','stage1','stage2'].includes(phaseLink)||
+  isMoon()&&phaseLink==='tli'||events.landing&&phaseLink==='landing'||
+  index===9&&phaseLink==='eva'||index===11&&phaseLink==='fault'||
+  (index===10||index===31)&&phaseLink==='undock'||index===31&&['rover','samples','liftoff','return'].includes(phaseLink)||index===12&&phaseLink==='descent'){
+  preview()
+  begin(false)
+  const release=events[releaseStep()][0]
+  const startOfShot={
+  release:release-(index===16?1930:index===29?340:index===0?22:12),
+  panels:release+(index===16?-1470:index===25?65:9),
+  stage1:events[1][0]-6,stage2:events[2][0]-6,
+  eva:5780,fault:201293.555,undock:(itinerary.undock||362393)-40,descent:events.at(-1)[0]-2140,
+  tli:itinerary.burn
+  }
+  const chapter={landing:0,rover:4,samples:11,liftoff:17,return:21}[phaseLink]
+  seek(chapter===undefined?cursorAt(startOfShot[phaseLink]):events.landing.first+chapter)
  }
- const chapter={landing:0,rover:4,samples:11,liftoff:17,return:21}[phaseLink]
- seek(chapter===undefined?cursorAt(startOfShot[phaseLink]):events.landing.first+chapter)
+ if(linkParams.has('explore'))exploration.open(linkParams.get('explore'))
 }
+window.addEventListener('popstate',()=>{
+ document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
+ openMissionLink()
+})
+language();openMissionLink();zoomRail(0)
 for(const background of [globe,glow,moon,venus,star,pathLine,routeLine,annualTrack,moonTrack,localTrack,solarTrack]){
  background.traverse(object=>object.layers.set(1))
 }
 world.children.filter(object=>object.isLight).forEach(light=>light.layers.enable(1))
 requestAnimationFrame(frame)
-if(linkParams.has('explore'))exploration.open(linkParams.get('explore'))
 new ResizeObserver(()=>zoomRail(0)).observe(rail)
 
 // Warm the browser cache once for each shared crew photograph.
