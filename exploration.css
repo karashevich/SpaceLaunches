@@ -85,3 +85,37 @@
 @media(max-width:740px) and (min-height:541px){
  .exStage.launcher .exViews{top:auto;bottom:8px;left:var(--gutter);justify-content:center}
 }
+
+/* STS-31 archive */
+#hstFilm,#hstPhotos{font-size:14px;color:var(--a);margin-top:10px}
+dialog:has(.hstArchive){width:min(1120px,96vw)}
+dialog:has(.hstStrip){width:min(820px,96vw)}
+.hstArchive h2{margin:4px 0 16px}
+.hstScreen{display:grid;grid-template-columns:1fr 300px;gap:14px}
+.hstScreen video{width:100%;aspect-ratio:4/3;max-height:62svh;background:#030406;border-radius:12px}
+.hstChapters{display:grid;gap:4px}
+.hstChapters div{display:flex;align-items:center;border-radius:9px;background:#ffffff06;padding:4px}
+.hstChapters button{flex:1;text-align:left;padding:8px;font-size:14px;height:100%}
+.hstChapters small{font-variant-numeric:tabular-nums;margin-right:6px}
+.hstChapters img{width:58px;height:44px;object-fit:cover;border-radius:6px}
+.hstChapters .current,.hstChapters div:hover{background:#ff875521;color:var(--a)}
+.hstLinks{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap;margin:18px 0 0;font-size:14px}
+.hstLinks button,.hstLinks a,.hstView a{color:var(--a);font-size:inherit}
+.hstStrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:18px 0 10px}
+.hstStrip img{aspect-ratio:1;object-fit:cover}
+.hstStrip button{border:2px solid transparent;border-radius:12px;padding:1px}
+.hstStrip button[aria-pressed=true],.hstStrip button:hover{border-color:var(--a)}
+.hstView .gallery{align-items:center;text-align:center;font-weight:700}
+.hstView button{font-size:21px;padding:6px 12px}
+.hstView img{height:min(53svh,78vw);object-fit:contain;background:black}
+@media(max-width:800px){
+ #hstFilm,#hstPhotos{font-size:12px}
+ .hstScreen{grid-template-columns:1fr}
+ .hstChapters{grid-template-columns:repeat(2,1fr)}
+ .hstChapters button{padding:4px;font-size:12px}
+ .hstChapters small{display:block}
+ .hstChapters img{width:38px;height:44px}
+ .hstArchive h2{font-size:22px}
+ .hstLinks{font-size:12px;gap:8px 12px}
+}
+.hstArchive .kicker{padding-right:36px}

@@ -80,6 +80,20 @@ for(const [i,before,during,after] of [[25,68,95,130],[16,-1470,-700,-210],[28,0,
  assert.deepEqual(sample(during),mid,'Rewinding changed the mechanism')
  assert.deepEqual(sample(before),start)
 }
+// The two booms never telescope. The snare stays on the rotating fixture
+// until release, even when seeking backwards through the lifting manoeuvre.
+let previous
+for(let age=-2750;age<=55;age++){
+ const {shoulder,elbow,wrist,direction,fixture}=discoveryPose(age)
+ assert(Math.abs(shoulder.distanceTo(elbow)-11.8)<1e-6,'upper boom '+age)
+ assert(Math.abs(wrist.distanceTo(elbow)-12.1)<1e-6,'forearm '+age)
+ if(age>=-1900&&age<=0)assert(wrist.clone().addScaledVector(direction,2.55).distanceTo(fixture)<1e-6)
+ if(previous&&age<0)assert(previous.distanceTo(elbow)<.3,'elbow jump '+age)
+ previous=elbow
+}
+const raised=discoveryPose(-1580)
+discoveryPose(30)
+assert.deepEqual(discoveryPose(-1580),raised)
 index=9
 events=[0,118,300,540,3250,5293,5691,6420,92800,93600].map(t=>[t])
 itinerary={insertion:540}

@@ -113,6 +113,7 @@ function setupPad(){
   cargo.add(chute)
  }
  for(const o of ship.children)vehicle.add(o.clone())
+ if(index===16)vehicle.add(discoveryExhaust)
  finishVehicle(vehicle,({r7:localGreen,saturn:saturnBody,falcon:falconBody})[type]||localWhite)
  finishVehicle(booster,localWhite)
 }
@@ -148,12 +149,20 @@ function drawPad(){
  exhaust.visible=t>.01;exhaust.position.set(-Math.sin(tilt)*L*.16,vehicle.position.y-L*.16*Math.cos(tilt),0)
  exhaust.rotation.z=Math.PI-tilt;exhaust.scale.setScalar(L*(.98+.07*Math.sin(t*20)))
  flare.visible=exhaust.visible;flare.position.copy(vehicle.position);flare.position.z+=L*.12;flare.scale.setScalar(L*.54)
+ if(index===16){
+  jetClock.value=t;discoveryExhaust.visible=exhaust.visible
+  exhaust.visible=false
+ }
  for(let i=0;i<particles.length;i++){
  const p=particles[i],age=t-(i%21)*.14
  p.visible=age>0&&age<14
  if(!p.visible)continue
  p.position.set(k*(i%2?1:-1)*age*(1.9+i%8),padFloor+k*age*(.35+i%7*.25),k*((i%13-6)*age*.55))
- p.scale.setScalar(k*(2+age*(2+i%4)))
+ p.scale.setScalar(k*(2+age*(2+i%4))*(index===16?1.52:1))
+ if(index===16){
+  p.position.x+=Math.sign(p.position.x)*5
+  p.position.y+=Math.min(14,age*age*.65)
+ }
  p.material.opacity=.85*smooth(age*3)*(1-smooth(age/14))
  }
  const dist=k*(mobile?139:86)*(1+.42*smooth((cursor-.53)/.28))/viewZoom
@@ -274,6 +283,10 @@ function drawApolloReturn(left,angle,elevation){
   rig.scale.set(width,3.15*(.58+.42*open),width)
  })
  const impact=1-smooth(left/.029)
+ if(index===16){
+  jetClock.value=t;discoveryExhaust.visible=exhaust.visible
+  exhaust.visible=false
+ }
  for(let i=0;i<particles.length;i++){
   const p=particles[i],a=i*2.4,r=1.84+impact*(.22+i%7*.42)
   p.visible=impact>0
@@ -288,4 +301,36 @@ function drawApolloReturn(left,angle,elevation){
  lens.position.set(range*Math.sin(angle),targetY+range*(elevation-.23),range*Math.cos(angle))
  lens.lookAt(0,targetY,0)
  $('#tele').textContent=left>0?tr('Высота ≈ ','Altitude ≈ ')+Math.round(alt)+tr(' м',' m'):tr('Приводнение','Splashdown')
+}
+
+// Two solid boosters and three smaller hydrogen engines in the Discovery
+// stack frame. The widening shear layer travels down the exhaust.
+const discoveryExhaust=new T.Group()
+const jetClock={value:0}
+for(const [x,z,solid] of [[-10.96,0,true],[10.96,0,true],[-2.55,11.35,false],[2.55,11.35,false],[0,15.3,false]]){
+ const length=solid?88:32
+ const jet=new T.Mesh(new T.CylinderGeometry(solid?3.2:1.55,solid?10:3.2,length,32,1,true),new T.ShaderMaterial({
+  uniforms:{time:jetClock,solid:{value:solid},offset:{value:x+z}},
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`varying vec3 n,v; varying vec2 st;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    n=normalMatrix*normal;v=-p.xyz;st=uv;
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`varying vec3 n,v; varying vec2 st; uniform float time,offset; uniform bool solid;
+   void main(){
+    float d=1.-st.y;
+    float rim=max(0.,dot(normalize(n),normalize(v)));
+    float a=st.x*6.2831853;
+    float wave=sin(7.*a+sin(11.*a+offset)+32.*d-time*19.);
+    float streak=sin(29.*a+wave+52.*d-time*28.);
+    float f=clamp(1.-d+.08*wave+.07*streak,0.,1.);
+    vec3 hot=solid?vec3(1.,.32,.055):vec3(.23,.41,1.);
+    vec3 c=mix(hot,vec3(1.,.97,.85),smoothstep(.15,.83,rim*f));
+    gl_FragColor=vec4(c,pow(rim,1.3)*f*(solid?2.7:1.3)*(1.-smoothstep(.76,1.,d)));
+   }`
+ }))
+ jet.position.set(x,-length/2,z)
+ discoveryExhaust.add(jet)
 }

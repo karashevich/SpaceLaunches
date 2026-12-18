@@ -32,11 +32,11 @@ function ring(parent,radius,y,mat,thickness=.016){
 }
 // Rigid leaves have constant dimensions. Their hinges sweep opposite arcs
 // as the two arrays unfold. Hubble's flexible blankets unroll from reels.
-function arrayWing(side,y,len,width,count,roll=false,root=.33){
+function arrayWing(side,y,len,width,count,roll=false,root=.33,surface=cells){
  const leaves=[],w=len/count
  const axle=bar(craft,steel,.025)
  for(let i=0;i<count;i++){
- const leaf=part(craft,new T.BoxGeometry(w,width,.016),cells)
+ const leaf=part(craft,new T.BoxGeometry(w,width,.016),surface)
  const edge=part(craft,new T.CylinderGeometry(.013,.013,width+.042,10),i?steel:clampMetal)
  for(const j of [-1,1])part(leaf,new T.BoxGeometry(w,.012,.024),ivory,0,j*width/2,0)
  part(leaf,new T.BoxGeometry(.008,width,.022),metal)
@@ -45,7 +45,7 @@ function arrayWing(side,y,len,width,count,roll=false,root=.33){
  const tip=part(craft,new T.CylinderGeometry(roll?.038:.013,roll?.038:.013,width+.036,10),steel)
  rig.drives.push((t,age)=>{
  const lag=side===1?0:3
- const u=roll?run(age,-1390+lag*120,710):index===25?run(age,69,55):run(age,14+lag,34)
+ const u=roll?run(age,-1250+lag*144,580):index===25?run(age,69,55):run(age,14+lag,34)
  const lift=roll?run(age,-1460,70):index===25?run(age,69,12):run(age,9+lag,11)
  const hinge=new V(side*(root+.14*lift),y,0)
  axleStart.set(side*(root-.09),y,0)
@@ -53,7 +53,7 @@ function arrayWing(side,y,len,width,count,roll=false,root=.33){
  for(let i=0;i<count;i++){
  const {leaf,edge}=leaves[i]
  const f=roll?u:run(u,i*.055,1-(count-1)*.055)
- const angle=(i%2?-1:1)*(1-f)*1.51
+ const angle=roll?0:(i%2?-1:1)*(1-f)*1.51
  const chord=new V(side*Math.cos(angle),0,Math.sin(angle))
  const length=roll?w*(.017+.983*f):w
  edge.position.copy(hinge)
@@ -66,8 +66,8 @@ function arrayWing(side,y,len,width,count,roll=false,root=.33){
  })
 }
 const axleStart=new V()
-function wings(y,len,width,count,roll=false,root=.33){
- for(const s of [-1,1])arrayWing(s,y,len,width,count,roll,root)
+function wings(y,len,width,count,roll=false,root=.33,surface=cells){
+ for(const s of [-1,1])arrayWing(s,y,len,width,count,roll,root,surface)
 }
 function boom(a,b,to,radius,m,delay,duration){
  const rod=bar(craft,m,radius)
@@ -107,9 +107,9 @@ function satelliteHardware(){
  })
  }
  }else if(index===16){
- wings(.15,1.14,.5,4,true,.34)
+ wings(.15,1.14,.46,4,true,.34,telescopeFinish().blanket)
  for(const s of [-1,1]){
- const tip=boom(new V(.3*s,-.52,0),new V(.78*s,-.7,.28),new V(0,-1,0),.018,steel,-510,240)
+ const tip=boom(new V(.3*s,-.52,0),new V(.78*s,-.7,.28),new V(0,-1,0),.018,steel,-1450,190)
  const dish=part(craft,new T.SphereGeometry(.142,18,8,0,TAU,0,1.3),ivory)
  rig.drives.push(()=>{dish.position.copy(tip);dish.rotation.z=-s*1.16})
  }
@@ -243,7 +243,55 @@ function prepareDeployment(){
  sequenceGroup.add(lm)
  }
 }
+// Fixed-length, two-link IK in the Blender stack frame (+Y nose, +Z dorsal).
+// Each pose is reconstructed from mission time, including the wrist attitude.
+function discoveryPose(age){
+ const open=run(age,-2750,220),deploy=run(age,-2510,205)
+ const reach=run(age,-2320,275),dock=run(age,-2045,145)
+ const rise=run(age,-1849,370),roll=-.93*run(age,-1710,235)
+ const withdraw=run(age,0,13),park=run(age,12,39)
+ const mount=new V(0,32+5*rise,13+15.8*rise)
+ const shoulder=new V(-3.54,46,13.19)
+ const normal=new V(-.28,0,.96).applyAxisAngle(up,roll)
+ const fixture=mount.clone().addScaledVector(normal,3.04)
+ fixture.y-=2
+ const grip=fixture.clone().addScaledVector(normal,(1-dock)*2+withdraw*2.35)
+ grip.lerp(new V(-6,27,19),park)
+ const direction=new V(0,-1,0).lerp(normal.clone().negate(),run(age,-2460,285)).normalize()
+ direction.lerp(new V(0,-1,0),park).normalize()
+ const wrist=new V(-3.54,22.1+2*deploy,13.19+6.6*deploy)
+ wrist.lerp(grip.addScaledVector(direction,-2.55),reach)
+ const axis=wrist.clone().sub(shoulder)
+ const distance=axis.length()
+ axis.normalize()
+ const along=(11.8**2-12.1**2+distance**2)/(2*distance)
+ const bend=new V(-.45,0,1)
+ bend.addScaledVector(axis,-bend.dot(axis)).normalize()
+ const elbow=shoulder.clone().addScaledVector(axis,along)
+ elbow.addScaledVector(bend,Math.sqrt(Math.max(0,11.8**2-along**2)))
+ return {open,doorAngle:open*2.49,mount,roll,shoulder,elbow,wrist,direction,fixture}
+}
+function prepareDiscovery(orbiter){
+ const [port,starboard,upper,fore,snare]=['portDoor','starboardDoor','upperBoom','foreBoom','snare'].map(name=>orbiter.getObjectByName(name))
+ const aft=new V(0,-1,0),rest=new T.Quaternion(0,0,1,0)
+ function point(link,start,dir){
+  link.position.copy(start)
+  link.quaternion.setFromUnitVectors(aft,dir).multiply(rest)
+ }
+ rig.lift=(t,age)=>{
+  const p=discoveryPose(age)
+  rig.mount.copy(p.mount)
+  rig.roll=p.roll
+  port.rotation.y=-p.doorAngle
+  starboard.rotation.y=p.doorAngle
+  point(upper,p.shoulder,p.elbow.clone().sub(p.shoulder).normalize())
+  point(fore,p.elbow,p.wrist.clone().sub(p.elbow).normalize())
+  point(snare,p.wrist,p.direction)
+ }
+}
 function prepareBay(carrier){
+ const shuttle=index===16&&ship.getObjectByName('orbiter')
+ if(shuttle?.getObjectByName('snare'))return prepareDiscovery(shuttle)
  // The orbital model has an open cargo bay. The launch model retains
  // its closed fuselage until the external tank has cleared.
  const orbiter=rig.orbiter=new T.Group()
@@ -351,6 +399,12 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
  if(shuttle){
  rig.lift(t,age)
  ship.rotateY(-.83*run(t,545,90))
+ if(index===16&&rig.roll!==undefined){
+  // Track the port side while Canadarm lifts the telescope into sunlight.
+  const pan=run(age,-2480,1030)
+  const view=new T.Quaternion().setFromEuler(new T.Euler(.24,.86+.22*pan,-.86+.26*pan,'ZXY'))
+  ship.quaternion.slerp(view,run(age,-2940,220)*(1-focus))
+ }
  }
  for(const joint of rig.locks)joint.rotation.x=attached?0:run(after,-1.7,2.4)*1.3
  workLight.intensity=.82*shot.deploy+.28*shot.stage
@@ -388,10 +442,10 @@ function poseAssembly({t,age,shot,length,hidden,mid,inspect,pos,focus,trackMix,s
  // include the visible exterior. Reveal deployment hardware at shell opening.
  const enclosed=ship.userData.launcher&&!shuttle&&t<fairingTime()
  if(enclosed)rig.carrier.visible=false
- craft.visible=!hidden&&!ended&&!enclosed
+ craft.visible=!hidden&&!ended&&!enclosed&&(index!==16||age>-2750)
  craft.position.copy(mounted)
  craft.quaternion.copy(frame)
- if(shuttle)craft.rotateY(.93*run(Math.min(age,0),index===16?-1849:-340,index===16?370:215))
+ if(shuttle)craft.rotateY(rig.roll??.93*run(Math.min(age,0),index===16?-1849:-340,index===16?370:215))
  // Apollo turns deliberately to dock with the lunar module.
  if(ap)craft.rotateZ(Math.PI*ap.turn)
  if(index===14||index===15){
@@ -442,10 +496,12 @@ function sequenceText(t,age,shot){
  }
  if(isShuttle()){
  if(index===29)return age<0?tr('Манипулятор поднимает Unity','Arm lifts Unity'):tr('Перенос к стыковочному узлу','Transfer to docking port')
- if(age<-1849)return tr('Открытие грузового отсека','Payload bay doors opening')
+ if(age<-2510)return tr('Открытие грузового отсека','Payload bay doors opening')
+ if(age<-2045)return tr('Подвод манипулятора Canadarm','Canadarm approaches Hubble')
+ if(age<-1849)return tr('Захват телескопа','Grappling Hubble')
  if(age<-1460)return tr('Подъём телескопа','Lifting the telescope')
- if(age<-510)return tr('Развёртывание солнечных батарей','Solar arrays unrolling')
- if(age<-230)return tr('Разворот антенн','Antenna deployment')
+ if(age<-1250)return tr('Разворот антенн','Antenna deployment')
+ if(age<-230)return tr('Развёртывание солнечных батарей','Solar arrays unrolling')
  return age<0?tr('Подготовка к отделению','Preparing for release'):age<20?tr('Освобождение захвата','Arm releases telescope'):tr('Свободный полёт','Free flight')
  }
  if(isSaturn()){

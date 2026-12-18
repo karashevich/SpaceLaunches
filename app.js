@@ -25,6 +25,7 @@ function displayMission(i,first){
 function renderInfo(first){const i=index
  updateJourney(missions[i][0])
  exploration.update()
+ hubble.update(i)
  $('#rocket3d').hidden=!launchers.current()
  $('#rocket3d').textContent=tr('Ракета 3D','Rocket 3D')
  $('#rocket3d').onclick=()=>exploration.open(launchers.current().id)
@@ -104,7 +105,7 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 function show(html){content.innerHTML=html;modal.showModal();modal.scrollTop=0}
 $('#close').onclick=()=>modal.close()
 modal.onclick=e=>{if(e.target===modal)modal.close()}
-modal.onclose=()=>content.querySelector('audio')?.pause()
+modal.onclose=()=>content.querySelector('audio,video')?.pause()
 $('#stations').onclick=()=>catalog(true)
 $('#catalog').onclick=()=>catalog(false)
 function catalog(onlyStations){
@@ -120,12 +121,6 @@ function catalog(onlyStations){
  let site=missionSite(i)[0];return [...m,site,rockets[m[3]][0]].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())?`<button class="row" data-id="${i}"><span>${m[0].slice(0,4)}</span>${m[1]}<small>${site}</small></button>`:''}).join('')||tr('<p>Миссий не найдено</p>','<p>No results</p>')}
  search.oninput();$('#rows').onclick=track.onclick;search.focus()
 }
-const photos=[['1501','Столпы Творения · туманность Орёл'],['0601','Туманность Ориона'],['0406','Сверхглубокое поле Хаббла']]
-function photo(i){
- let [id,n]=photos[i];if(en)n=['Pillars of Creation','Orion Nebula','Hubble Ultra Deep Field'][i]
- $('#gallery').innerHTML=`<img alt="${n}" src="assets/heic${id}a-screen.jpg"><div class="gallery"><button aria-label="${tr('Предыдущий снимок','Previous image')}">←</button>${n}<button aria-label="${tr('Следующий снимок','Next image')}">→</button></div><a target="_blank" href="https://esahubble.org/images/heic${id}a/">NASA, ESA / Hubble · ${tr('Авторство и оригинал','Image credits')}</a>`
- $('.gallery button').onclick=()=>photo((i+2)%3);$('.gallery button:last-child').onclick=()=>photo((i+1)%3)
-}
 function iCountry(){return index===28?tr('Россия / США','Russia / USA'):index===30?tr('Китай','China'):''}
 function details(rocket=false){
  const m=missions[index],site=missionSite(index),r=rockets[m[3]]
@@ -135,7 +130,7 @@ function details(rocket=false){
  if(index===11)content.insertAdjacentHTML('beforeend',`<p>${tr('В сюжете звучат фрагменты переговоров. На скорости 1× доступна непрерывная запись канала CAPCOM через интернет.','Story plays selected calls. At 1× the full CAPCOM channel streams over the internet.')} <a href="https://apolloinrealtime.org/13/" target="_blank" rel="noopener">NASA · Apollo in Real Time</a></p>`)
  if(index===0)content.insertAdjacentHTML('beforeend',tr('<p>ПС-1 · масса 83,6 кг, диаметр 58 см. Четыре антенны передавали сигналы на частотах 20,005 и 40,002 МГц.</p>','<p>PS-1 · 83.6 kg, diameter 58 cm. Four antennas transmitted on 20.005 and 40.002 MHz.</p>'))
  content.insertAdjacentHTML('beforeend','<p><small>Earth, Venus, Milky Way · <a href="https://www.solarsystemscope.com/textures/" target="_blank">Solar System Scope</a> · <a target="_blank" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · '+tr('цветокоррекция','colour grading')+'</small></p>')
- if(index===16)photo(0)
+ if(index===16)hubble.gallery()
 }
 $('#more').onclick=()=>details()
 function route(m){
@@ -194,6 +189,8 @@ function openMissionLink(){
  const id=missionSlugs.indexOf(linkParams.get('mission'))
  displayMission(id<0?0:id,true)
  const phaseLink=linkParams.get('phase')
+ if(index===16&&phaseLink==='film')hubble.film()
+ if(index===16&&phaseLink==='photos')hubble.photos()
  if(['release','panels','stage1','stage2'].includes(phaseLink)||
   isMoon()&&phaseLink==='tli'||events.landing&&phaseLink==='landing'||
   index===9&&phaseLink==='eva'||index===11&&phaseLink==='fault'||
@@ -202,7 +199,7 @@ function openMissionLink(){
   begin(false)
   const release=events[releaseStep()][0]
   const startOfShot={
-  release:release-(index===16?1930:index===29?340:index===0?22:12),
+  release:release-(index===16?2750:index===29?340:index===0?22:12),
   panels:release+(index===16?-1470:index===25?65:9),
   stage1:events[1][0]-6,stage2:events[2][0]-6,
   eva:5780,fault:201293.555,undock:(itinerary.undock||362393)-40,descent:events.at(-1)[0]-2140,

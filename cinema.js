@@ -9,9 +9,9 @@ function shotAt(t){
  const staging=!suborbital()&&!live
  const one=staging?window(first*.39,first-15,first+19,first+65):0
  const two=staging&&index!==0?window(second-84,second-14,second+18,second+72):0
- const lead=index===16?2840:index===29?910:suborbital()?35:84
+ const lead=index===16?3660:index===29?910:suborbital()?35:84
  const hold=isSaturn()?events[8][0]-release+70:index===25?157:suborbital()?33:85
- const deploy=live?0:window(release-lead,release-lead*(index===16?.69:.59),release+hold,release+hold+(isSaturn()?460:suborbital()?44:180))
+ const deploy=live?0:window(release-lead,release-lead*(index===16?.755:.59),release+hold,release+hold+(isSaturn()?460:suborbital()?44:180))
  const stage=Math.max(one,two)
  const ascent=live?0:1-smooth((t-insertion*.78)/(insertion*.22+135))
  const orbit=staging?window(insertion-42,insertion+12,insertion+150,insertion+620):0
@@ -24,7 +24,8 @@ function shotAt(t){
  // so the apparent motion comes from parallax, without rolling the horizon.
  const pass=one>=two?first:second
  const azimuth=-.82*(smooth((t-pass+29)/58)-.5)
- return {stage,azimuth,deploy,eva,ink:ink*(1-eva),ascent,orbit,releaseView:deploy,follow,zoom:Math.max(zoom,1+eva*25),release}
+ const grapple=index===16?window(release-2580,release-2310,release-1849,release-1470):0
+ return {stage,azimuth,grapple,deploy,eva,ink:ink*(1-eva),ascent,orbit,releaseView:deploy,follow,zoom:Math.max(zoom,1+eva*25),release}
 }
 // Orbit the tracked stack toward the viewer. Both the Earth and the flight
 // vector use this same rotation, so surface features move with the trajectory.
@@ -43,7 +44,7 @@ function frameAscent(plane,point,shot,weight=1){
 function rocketLength(shot,span,preview,intro,focus){
  const body=mix(isSaturn()?.135:.075,.355,shot.ascent)
  const size=Math.max(body,mix(body,isSaturn()?.66:.62,shot.stage),(isSaturn()?.29:.112)*shot.orbit)
- const detail=isSaturn()?1.64:isShuttle()?1.03:index<2?.84:suborbital()?.63:1.27
+ const detail=isSaturn()?1.64:index===16?1.25+.54*shot.grapple:isShuttle()?1.03:index<2?.84:suborbital()?.63:1.27
  return mix(mix(mix(preview,span*size,intro),span*.52,focus),span*detail,shot.deploy)*Math.sqrt(viewZoom)
 }
 function restoreSection(o){

@@ -115,6 +115,12 @@ function panel(){
  $('#marker').textContent=missionSite(index)[0]
  $('#hud').innerHTML=`<div class="kicker">${live?tr('Сейчас на орбите','In orbit now'):date(missions[index])}</div><div class="topline"><b>${live&&index!==30?tr('МКС','ISS'):missions[index][1]}</b><button id="leave" aria-label="${tr('Выйти','Exit')}">×</button></div><div class="manifest"><button id="hardware">${vehicleName(index)}</button> · ${complement(index).split('<br>')[0]}</div><div class="readings"><div id="clock"></div><div id="tele"></div></div><div id="log">${events.map(([t,a,b,info],i)=>`<button data-step="${i}"><time>${clock(t)}</time><i></i><span>${tr(a,b)}${info?'<small>'+tr(info.replace('km/s','км/с').replace('km','км').replace(/(\d)\.(\d)/,'$1,$2'),info)+'</small>':''}</span></button>`).join('')}</div><small>${tr('Реконструкция · без масштаба','Reconstruction · not to scale')}<span class="modelInfo">${index===0?tr('228 × 947 км · 65,1° · 96,2 мин','228 × 947 km · 65.1° · 96.2 min'):tr('Высоты и время приблизительны','Approximate times and altitudes')}</span></small>`
  $('#controls').innerHTML=`<button id="pause"></button><input id="seek" aria-label="${tr('Ход миссии','Mission progress')}" type="range" min="0" max="${events.length-1}" step="0.001"><button id="speed">${speed}×</button><button id="focus"></button><button id="info">${tr('История','Story')}</button>`
+ if(index===16){
+  const archive=document.createElement('button')
+  archive.textContent=tr('▶ Видео NASA','▶ NASA film')
+  archive.onclick=hubble.flightFilm
+  $('#hud .manifest').append(' · ',archive)
+ }
  if(index===14||index===15){
  const button=document.createElement("button")
  button.id="probeInspect";button.textContent=tr("Зонд · 3D","Probe · 3D")

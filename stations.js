@@ -54,12 +54,7 @@ function buildVehicle(full){
  }
  }
  if(index===16){
- module(0,0,0,1.58,.32)
- rod([0,.45,0],[0,1.28,0],.31,metal)
- rod([0,1.28,0],[0,1.3,0],.295,dark)
- // The aperture door remains closed during deployment.
- rod([0,1.3,0],[0,1.33,0],.311,ivory)
-
+ buildHubble()
  }else if(index===14||index===15){
  const dish=new T.LatheGeometry(Array.from({length:16},(_,i)=>new T.Vector2(i*.049,.28*(i/15)**2)),48)
  const bowl=mesh(dish,ivory,new V(0,.02,0));bowl.rotation.x=1.08;ivory.side=T.DoubleSide
@@ -139,4 +134,73 @@ function currentOrbit(id,now){
  const x=y.clone().cross(z)
  const geo=satellite.eciToGeodetic(state.position,satellite.gstime(now))
  return {lat:satellite.degreesLat(geo.latitude),lon:satellite.degreesLong(geo.longitude),speed:v.length(),height:geo.height,frame:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)).invert(),theta:satellite.gstime(now),epoch:data.epoch}
+}
+
+// Wrinkled insulation with longitudinal seams and a cool Earth reflection.
+// Reuse the texture and materials when replaying the mission.
+let hstFinish
+function telescopeFinish(){
+ if(hstFinish)return hstFinish
+ const canvas=document.createElement('canvas')
+ canvas.width=1024;canvas.height=512
+ const ctx=canvas.getContext('2d')
+ let seed=31
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const gradient=ctx.createLinearGradient(0,0,1024,0)
+ const tones=['#738296','#dde0de','#909ba2','#fff','#59616b','#b6c1cb','#fff','#798697','#455366','#bbc7cf','#738296']
+ tones.forEach((c,i)=>gradient.addColorStop(i/10,c))
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512)
+ for(let i=0;i<19000;i++){
+  const x=random()*1024,y=random()*512,size=2+random()**3*45
+  ctx.fillStyle=random()>.5?'#ffffff42':'#1a253636'
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+size*(random()-.5),y+size)
+  ctx.lineTo(x+random()*5,y+random()*6);ctx.fill()
+ }
+ for(let x=0;x<1024;x+=64){
+  ctx.fillStyle='#414750';ctx.fillRect(x,0,2,512)
+  ctx.fillStyle='#eeeeed';ctx.fillRect(x+2,0,3,512)
+  for(let y=4;y<512;y+=12)ctx.fillRect(x+6,y,3,3)
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const foil=new T.MeshPhongMaterial({map,bumpMap:map,bumpScale:.012,specular:0xdddddd,shininess:27})
+ const blanket=bronze.clone()
+ blanket.map=bronze.map.clone();blanket.map.rotation=Math.PI/2;blanket.map.center.set(.5,.5)
+ blanket.map.wrapS=blanket.map.wrapT=T.RepeatWrapping
+ blanket.map.repeat.set(2,.25);blanket.map.needsUpdate=true
+ return hstFinish={foil,blanket}
+}
+function buildHubble(){
+ const {foil}=telescopeFinish()
+ const drum=(parent,r,y,h,m,rTop=r)=>part(parent,new T.CylinderGeometry(rTop,r,h,64),m,0,y,0)
+ drum(craft,.32,-.465,.97,foil)
+ drum(craft,.32,.08,.12,metal,.244)
+ drum(craft,.244,.705,1.13,foil)
+ for(const y of [-.95,-.89,-.59,-.18,.015,.14,.24,.68,1.18,1.27]){
+  const r=y<.1?.323:.247
+  ring(craft,r,y,steel,.009);ring(craft,r,y+.012,ivory,.004)
+ }
+ // Grapple pin and collar match the arm's contact point in stack units.
+ const pin=new V(-.28,0,.96)
+ for(const [lo,hi,r,m] of [[.32,.35,.069,metal],[.35,.38,.034,clampMetal]]){
+  const collar=drum(craft,r,-.25,hi-lo,m)
+  collar.position.addScaledVector(pin,(lo+hi)/2)
+  collar.quaternion.setFromUnitVectors(up,pin)
+ }
+ // Equipment doors and handrails.
+ for(let i=0;i<12;i++){
+  const bay=new T.Group();craft.add(bay);bay.rotation.y=i*TAU/12
+  part(bay,new T.BoxGeometry(.152,.34,.018),i%3?foil:metal,0,-.38,.321)
+  part(bay,new T.BoxGeometry(.007,.31,.012),dark,.074,-.38,.332)
+  for(const y of [-.26,-.5])part(bay,new T.BoxGeometry(.085,.012,.015),clampMetal,0,y,.344)
+  if(i%3===0)part(bay,new T.BoxGeometry(.012,.93,.018),clampMetal,0,.68,.254)
+ }
+ drum(craft,.327,-.966,.033,steel);drum(craft,.24,-.99,.018,dark)
+ ring(craft,.216,-1,metal)
+ for(let i=0;i<5;i++)drum(craft,.235-i*.009,1.27-i*.025,.024,dark)
+ ring(craft,.204,1.27,steel,.008)
+ const lid=new T.Group();craft.add(lid);lid.position.set(0,1.29,-.25)
+ drum(lid,.25,0,.026,foil).position.z=.25
+ drum(lid,.226,-.016,.009,dark).position.z=.25
+ part(lid,new T.BoxGeometry(.14,.047,.05),clampMetal)
+ // The aperture stays closed throughout the release sequence.
 }

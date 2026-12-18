@@ -25,7 +25,13 @@ for(const {id,group,height,seat,url,diagram,dates:flights} of launcherCatalog){
  assert.equal(names.filter(n=>n.startsWith('shell')).length,names.includes('orbiter')?0:id==='lv-saturn-v'?4:2,id)
  if(id==='lv-saturn-v')for(const n of ['core1','core2','capsule','crown'])assert(names.includes(n))
  let min=Infinity,max=-Infinity
+ const parts=['portDoor','starboardDoor','upperBoom','foreBoom','snare']
+ if(id==='lv-discovery'){
+  const hull=doc.nodes.find(o=>o.name==='orbiter')
+  assert.deepEqual(hull.children.map(i=>names[i]),parts)
+ }
  for(const n of doc.nodes){
+  if(id==='lv-discovery'&&parts.includes(n.name))continue
   assert.match(n.name,/^(core[12]|upper|orbiter|pod[0-8]|shell[0-3]|escape|crown|capsule)$/)
   const [p]=doc.meshes[n.mesh].primitives
   const get=key=>doc.accessors[p.attributes[key]],a=get('POSITION')

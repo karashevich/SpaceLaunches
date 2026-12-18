@@ -15,7 +15,8 @@ function buildStory(){
  if(events[k].seconds)return events[k].seconds
  if((index===5||index===7)&&k===events.length-2)return 32
  if(!k)return 12
- if(index===16&&k===3)return 16
+ if(index===16&&k===2)return 20
+ if(index===16&&k===3)return 20
  if(isSaturn()&&k===8)return 16
  if((index===10||index===31)&&k>=10&&k<13)return 4.5
  if(isSaturn()&&k===7)return 24
@@ -83,7 +84,7 @@ function buildStory(){
  else if(i===release&&index!==1){key(.29,54);key(.53,155);key(.72,Math.min(390,gap*.4))}
  else {
  key(.26,65);key(.44,Math.min(290,gap*.19))
- if(index===16&&i===2)key(.59,gap-1100)
+ if(index===16&&i===2){key(.55,gap-940);key(.70,gap-660);key(.9,gap-170)}
  else if(index===29&&i===2)key(.63,gap-920)
  else if(i+1===release)key(.64,gap-85)
  }
